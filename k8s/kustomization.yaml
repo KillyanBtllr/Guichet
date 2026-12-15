@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: guichet
+resources:
+  - namespace.yaml
+  - catalogue-db.yaml
+  - catalogue.yaml
+  - front.yaml
+secretGenerator:
+  - name: catalogue
+    envs: [secret.env]
+generatorOptions:
+  # PostgreSQL ne lit son mot de passe qu'à la création de la base : le nom du secret reste stable.
+  disableNameSuffixHash: true

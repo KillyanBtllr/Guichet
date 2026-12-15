@@ -1,0 +1,35 @@
+:root {
+  --encre: #1c0f4a;
+  --encre-douce: #51477a;
+  --lumiere: #f1f3fb;
+  --affiche: "Anybody Variable", sans-serif;
+  --marge: clamp(18px, 4vw, 56px);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  overflow-x: clip;
+  background: var(--lumiere);
+  color: var(--encre);
+  font-family: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1, h2, h3, p, dl, dd { margin: 0; }
+
+:focus-visible { outline: 3px solid var(--encre); outline-offset: 3px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

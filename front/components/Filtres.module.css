@@ -1,0 +1,42 @@
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  justify-content: space-between;
+  margin-block: 28px 36px;
+}
+
+.lumiere {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  mask-image: linear-gradient(transparent, #000 220px, #000 calc(100% - 220px), transparent);
+}
+
+.genres { display: flex; flex-wrap: wrap; gap: 8px; }
+.genres a {
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--gelatine, #fff) 38%, rgb(255 255 255 / .7));
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color .2s;
+}
+.genres a:hover { background: color-mix(in srgb, var(--gelatine, #fff) 70%, #fff); }
+.genres a[aria-current] { background: var(--encre); color: #fff; }
+
+.recherche { display: flex; flex-wrap: wrap; gap: 8px; }
+.recherche :is(select, input, button) {
+  height: 44px;
+  padding-inline: 14px;
+  border: 1px solid rgb(28 15 74 / .22);
+  border-radius: 12px;
+  background: rgb(255 255 255 / .7);
+  color: inherit;
+  font: inherit;
+}
+.recherche input::placeholder { color: var(--encre-douce); opacity: 1; }
+.recherche button { font-weight: 600; cursor: pointer; }
+.texte { flex: 1 1 180px; }
+.texte input { width: 100%; }

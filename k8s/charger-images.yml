@@ -1,0 +1,19 @@
+---
+- name: Charger les images de Guichet sur les workers
+  hosts: workers
+  become: yes
+  gather_facts: no
+  tasks:
+    - name: Copier l'archive des images
+      copy:
+        src: images.tar
+        dest: /var/tmp/guichet-images.tar
+        mode: "0600"
+
+    - name: Importer les images dans containerd
+      command: ctr -n k8s.io images import /var/tmp/guichet-images.tar
+
+    - name: Supprimer l'archive
+      file:
+        path: /var/tmp/guichet-images.tar
+        state: absent

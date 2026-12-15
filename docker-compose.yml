@@ -1,0 +1,46 @@
+# Usage local uniquement : mots de passe factices, ports ouverts sur ce PC seulement.
+name: guichet
+services:
+  catalogue-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: catalogue
+      POSTGRES_USER: catalogue
+      POSTGRES_PASSWORD: local
+    volumes:
+      - catalogue-db:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U catalogue -h 127.0.0.1
+      interval: 3s
+      retries: 20
+    mem_limit: 256m
+
+  catalogue:
+    build: services/catalogue
+    image: guichet/catalogue:0.1.0
+    environment:
+      DB_URL: jdbc:postgresql://catalogue-db:5432/catalogue
+      DB_USER: catalogue
+      DB_PASSWORD: local
+      ADMIN_API_KEY: local
+      SPRING_PROFILES_ACTIVE: demo
+    ports:
+      - 127.0.0.1:8080:8080
+    depends_on:
+      catalogue-db:
+        condition: service_healthy
+    mem_limit: 512m
+
+  front:
+    build: front
+    image: guichet/front:0.1.0
+    environment:
+      CATALOGUE_URL: http://catalogue:8080
+    ports:
+      - 127.0.0.1:3000:3000
+    depends_on:
+      - catalogue
+    mem_limit: 384m
+
+volumes:
+  catalogue-db:

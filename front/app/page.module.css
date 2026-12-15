@@ -1,0 +1,30 @@
+.sceneVide { min-height: min(100svh, 880px); }
+.sansScene { height: 90px; }
+
+.programme {
+  position: relative;
+  isolation: isolate;
+  padding: 72px var(--marge) 40px;
+}
+.titre {
+  font-family: var(--affiche);
+  font-size: clamp(2.2rem, 6vw, 4.4rem);
+  font-stretch: 130%;
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -.03em;
+}
+.programmeVide { min-height: 100vh; }
+
+.vide { padding-block: 64px; font-size: 1.2rem; }
+.vide a { color: inherit; font-weight: 600; }
+
+.pages { display: flex; gap: 12px; justify-content: center; margin-top: 44px; }
+.pages a {
+  padding: 13px 22px;
+  border-radius: 12px;
+  background: var(--encre);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}

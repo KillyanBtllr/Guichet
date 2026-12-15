@@ -1,0 +1,58 @@
+.vide { min-height: 100svh; }
+
+.fiche {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(280px, 5fr) 7fr;
+  gap: clamp(28px, 5vw, 80px);
+  max-width: 1320px;
+  margin-inline: auto;
+  padding: 112px var(--marge) 40px;
+}
+/* Halo de la gélatine du spectacle, projeté sur toute la largeur de la page. */
+.fiche::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background:
+    radial-gradient(60% 50% at 12% 18%, color-mix(in srgb, var(--g1) 42%, transparent), transparent),
+    radial-gradient(50% 46% at 88% 60%, color-mix(in srgb, var(--g2) 34%, transparent), transparent),
+    radial-gradient(40% 36% at 50% 0%, color-mix(in srgb, var(--g3) 30%, transparent), transparent);
+}
+
+.visuel { position: sticky; top: 32px; align-self: start; }
+
+.annule {
+  width: fit-content;
+  margin-bottom: 16px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--encre);
+  color: #fff;
+  font-weight: 600;
+}
+.genre { font-weight: 600; }
+.cadreTitre { container-type: inline-size; }
+.titre {
+  margin-block: 12px 18px;
+  font-family: var(--affiche);
+  font-size: min(var(--corps), 7rem);
+  font-stretch: var(--chasse);
+  font-weight: 850;
+  line-height: .92;
+  letter-spacing: -.025em;
+}
+.artiste { font-size: 1.4rem; font-weight: 600; }
+.accroche { max-width: 40ch; margin-top: 18px; font-size: 1.35rem; line-height: 1.35; }
+.description { max-width: 64ch; margin-top: 14px; font-size: 1.05rem; line-height: 1.6; }
+
+.dates { margin-top: 44px; }
+.dates h2 { margin-bottom: 16px; font-size: 1.5rem; }
+.note { margin-top: 16px; color: var(--encre-douce); }
+
+@media (max-width: 860px) {
+  .fiche { grid-template-columns: 1fr; padding-top: 92px; }
+  .visuel { position: static; }
+}

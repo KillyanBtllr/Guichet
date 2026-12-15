@@ -1,0 +1,28 @@
+.entete {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px var(--marge);
+}
+.marque {
+  color: inherit;
+  font-family: var(--affiche);
+  font-size: 1.7rem;
+  font-stretch: 140%;
+  font-weight: 850;
+  letter-spacing: -.03em;
+  text-decoration: none;
+}
+.lien {
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / .6);
+  backdrop-filter: blur(14px);
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pied { padding: 56px var(--marge) 40px; color: var(--encre-douce); }
