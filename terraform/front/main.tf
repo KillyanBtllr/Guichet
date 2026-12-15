@@ -1,0 +1,117 @@
+resource "kubernetes_namespace_v1" "front" {
+  metadata {
+    name = "guichet-front"
+  }
+}
+
+resource "kubernetes_service_v1" "front" {
+  metadata {
+    name      = "front"
+    namespace = kubernetes_namespace_v1.front.metadata[0].name
+  }
+
+  spec {
+    type = "NodePort"
+    selector = {
+      app = "front"
+    }
+
+    port {
+      port      = 3000
+      node_port = var.port_public
+    }
+  }
+}
+
+resource "kubernetes_deployment_v1" "front" {
+  metadata {
+    name      = "front"
+    namespace = kubernetes_namespace_v1.front.metadata[0].name
+  }
+
+  spec {
+    replicas = var.exemplaires
+
+    selector {
+      match_labels = {
+        app = "front"
+      }
+    }
+
+    template {
+      metadata {
+        labels = {
+          app = "front"
+        }
+      }
+
+      spec {
+        security_context {
+          run_as_non_root = true
+          seccomp_profile {
+            type = "RuntimeDefault"
+          }
+        }
+
+        # Un exemplaire par worker quand c'est possible.
+        topology_spread_constraint {
+          max_skew           = 1
+          topology_key       = "kubernetes.io/hostname"
+          when_unsatisfiable = "ScheduleAnyway"
+          label_selector {
+            match_labels = {
+              app = "front"
+            }
+          }
+        }
+
+        container {
+          name  = "front"
+          image = "guichet/front:${var.version_image}"
+          # Image chargée à la main sur les workers : ne jamais la chercher sur Docker Hub.
+          image_pull_policy = "Never"
+
+          env {
+            name  = "CATALOGUE_URL"
+            value = var.url_catalogue
+          }
+
+          port {
+            container_port = 3000
+          }
+
+          readiness_probe {
+            http_get {
+              path = "/sante"
+              port = 3000
+            }
+          }
+          liveness_probe {
+            http_get {
+              path = "/sante"
+              port = 3000
+            }
+            initial_delay_seconds = 10
+          }
+
+          security_context {
+            allow_privilege_escalation = false
+            capabilities {
+              drop = ["ALL"]
+            }
+          }
+
+          resources {
+            requests = {
+              cpu    = "50m"
+              memory = "128Mi"
+            }
+            limits = {
+              memory = "256Mi"
+            }
+          }
+        }
+      }
+    }
+  }
+}

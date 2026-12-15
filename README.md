@@ -25,7 +25,8 @@ Pour arrêter : `docker compose down` (ajouter `-v` pour effacer aussi la base).
 |---|---|---|
 | `services/catalogue` | Événements, séances, lieux et tarifs affichés | Spring Boot 4.2, Java 25, PostgreSQL 18 |
 | `front` | Site public | Next.js 16, Motion |
-| `k8s` | Déploiement sur Kubernetes | Kustomize, Ansible |
+| `terraform/catalogue` | Déploiement du catalogue et de sa base | Terraform |
+| `terraform/front` | Déploiement du front | Terraform |
 
 Le catalogue ne gère ni les places restantes, ni les réservations, ni les paiements, ni les comptes :
 ce sera le rôle d'autres services, qui s'appuieront sur les identifiants de séance et de tarif.
@@ -64,26 +65,43 @@ docker run --rm -v "${PWD}/services/catalogue:/src:ro" -v guichet-m2:/root/.m2 -
 | `DELETE /api/v1/admin/seances/{id}` | Supprimer une séance |
 | `POST /api/v1/admin/lieux` | Ajouter un lieu |
 
-Les routes `admin` exigent l'en-tête `X-API-Key` (`local` avec Docker Compose, `k8s/secret.env` sur le cluster).
+Les routes `admin` exigent l'en-tête `X-API-Key` (`local` avec Docker Compose, `cle_admin` de
+`terraform/catalogue/secrets.auto.tfvars` sur le cluster).
 Les prix sont en centimes et les dates en UTC.
 
-## Déployer sur Kubernetes
+## Déployer avec Terraform
+
+Un projet Terraform correspond à une seule application. Chacun a son namespace et son état (gardé dans le cluster) :
+on peut déployer, mettre à jour ou détruire une application sans toucher aux autres.
 
 Cette partie est écrite pour un cluster précis : trois VMs Vagrant (`master1`, `worker1`, `worker2`) installées avec
 Ansible depuis WSL, en suivant [ce tutoriel](https://nouvy.fr/wiki/cluster-kubernetes-vagrant-ansible-debian-13).
-Sur un autre cluster, il faut adapter le nœud de stockage dans `k8s/catalogue-db.yaml` et la façon de fournir les images.
 
-Avec les VMs et Docker Desktop démarrés :
+Il faut Terraform 1.11 ou plus, et un accès au cluster dans `~/.kube/vagrant-config`. Pour un autre cluster, adapter
+les valeurs par défaut dans le `variables.tf` de chaque projet, et le `config_path` du `versions.tf`.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File k8s\deployer.ps1 -Ansible C:\chemin\vers\ansible -Kubeconfig C:\chemin\vers\kubeconfig
-```
+1. Charger l'image sur les workers, une fois par version (le cluster n'a pas de registre) :
 
-Sans ces deux options, le script cherche `..\Vagrant2\ansible` à côté du projet et `.kube\vagrant-config` dans le
-dossier personnel. Le site est ensuite sur le port 30080 de chaque nœud, par exemple http://192.168.245.11:30080.
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File terraform\charger-image.ps1 catalogue 0.1.0
+   ```
 
-Au premier déploiement, le script crée `k8s/secret.env` avec des mots de passe aléatoires. Ce fichier est ignoré par
-Git : garde-le, car PostgreSQL conserve le mot de passe de sa création.
+   Le script cherche le dossier Ansible dans `..\Vagrant2\ansible`, à côté du projet. Sinon, l'indiquer avec `-Ansible`.
 
-Si la mémoire manque, faire les deux moitiés séparément : ajouter `-Preparer`, fermer Docker Desktop, puis relancer
-avec `-Installer`.
+2. Pour le catalogue seulement, copier `secrets.auto.tfvars.example` en `secrets.auto.tfvars` et y mettre deux valeurs
+   longues et aléatoires. Git ignore ce fichier.
+
+3. Déployer, depuis `terraform/catalogue` puis depuis `terraform/front` :
+
+   ```
+   terraform init
+   terraform apply
+   ```
+
+Le site est ensuite sur le port 30080 de chaque nœud.
+
+Pour publier une nouvelle version : charger l'image avec un nouveau numéro, changer `version_image` dans
+`variables.tf`, puis relancer `terraform apply`.
+
+`terraform destroy` supprime l'application, mais laisse les données de PostgreSQL sur le nœud, dans
+`/var/lib/guichet/catalogue`. Un nouveau déploiement les retrouve si le mot de passe n'a pas changé.
