@@ -1,0 +1,90 @@
+.guichet { max-width: 1040px; perspective: 1500px; }
+
+.fente {
+  position: relative;
+  z-index: 1;
+  height: 14px;
+  margin-inline: -18px;
+  background: var(--rouge);
+  box-shadow: 0 8px 18px 2px #000;
+}
+/* Seul le haut est coupé : le billet passe sous la fente mais reste libre de s'incliner ailleurs. */
+.sortie { clip-path: inset(0 -100px -200px); perspective: 1500px; }
+
+.billet {
+  --cran: 14px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 290px;
+  color: var(--noir);
+}
+.corps {
+  padding: 40px clamp(20px, 4vw, 44px) 34px;
+  background: var(--blanc);
+  container-type: inline-size;
+  mask: radial-gradient(circle var(--cran) at 100% 100%, #0000 98%, #000);
+}
+.titre {
+  font-family: var(--affiche);
+  font-size: min(var(--corps), 5.4rem);
+  font-stretch: var(--chasse);
+  font-weight: 900;
+  line-height: .9;
+  letter-spacing: -.03em;
+}
+.artiste { margin-top: 10px; font-size: 1.2rem; font-weight: 700; }
+.infos { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-top: 26px; }
+.infos dt { font-weight: 700; }
+.infos div:first-child dt::first-letter { text-transform: uppercase; }
+
+.places { display: flex; flex-wrap: wrap; gap: 14px 30px; margin-top: 26px; padding-top: 22px; border-top: 2px solid var(--noir); }
+.places strong { display: block; font-family: var(--affiche); font-size: 2.6rem; font-weight: 900; line-height: 1; letter-spacing: -.03em; }
+
+.talon {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 40px 26px 30px;
+  border-left: 3px dashed var(--blanc);
+  background: var(--rouge);
+  background-clip: padding-box;
+  color: var(--blanc);
+  mask: radial-gradient(circle var(--cran) at 0 100%, #0000 98%, #000);
+}
+.code span { display: block; font-weight: 600; }
+.code strong { font-family: var(--affiche); font-size: 2.5rem; font-weight: 900; line-height: 1.05; letter-spacing: .02em; word-spacing: 100vw; }
+.talon button {
+  padding: 9px 16px;
+  border: 2px solid currentColor;
+  background: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+.talon button:hover { background: var(--blanc); color: var(--noir); }
+.nom { margin-top: auto; padding-top: 18px; }
+.nom strong { display: block; font-family: var(--affiche); font-size: 2rem; font-weight: 900; line-height: 1.15; }
+
+.billet[data-annulee="true"] .places { text-decoration: line-through; }
+.tampon {
+  position: absolute;
+  top: 34%;
+  left: 22%;
+  padding: 4px 26px 8px;
+  border: 9px solid var(--rouge);
+  background: var(--blanc);
+  color: var(--rouge);
+  font-family: var(--affiche);
+  font-size: clamp(2.6rem, 8vw, 5.4rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: 1;
+}
+
+@media (max-width: 760px) {
+  .fente { margin-inline: -8px; }
+  .billet { grid-template-columns: 1fr; }
+  .corps { padding-top: 32px; mask: radial-gradient(circle var(--cran) at 100% 100%, #0000 98%, #000) right / 51% no-repeat, radial-gradient(circle var(--cran) at 0 100%, #0000 98%, #000) left / 51% no-repeat; }
+  .talon { padding: 26px 20px; border-left: 0; border-top: 3px dashed var(--blanc); mask: radial-gradient(circle var(--cran) at 100% 0, #0000 98%, #000) right / 51% no-repeat, radial-gradient(circle var(--cran) at 0 0, #0000 98%, #000) left / 51% no-repeat; }
+  .tampon { left: 8%; }
+}

@@ -70,10 +70,9 @@ resource "kubernetes_deployment_v1" "catalogue" {
         }
 
         container {
-          name  = "catalogue"
-          image = "guichet/catalogue:${var.version_image}"
-          # Image chargée à la main sur les workers : ne jamais la chercher sur Docker Hub.
-          image_pull_policy = "Never"
+          name              = "catalogue"
+          image             = local.image
+          image_pull_policy = "IfNotPresent"
 
           env {
             name  = "DB_URL"

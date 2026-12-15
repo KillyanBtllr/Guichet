@@ -14,13 +14,49 @@ export type EvenementResume = {
   prixMinCentimes: number | null;
 };
 
-export type Tarif = { id: string; libelle: string; prixCentimes: number };
-
-export type Seance = {
+/** Sans borne de rang, le tarif vaut pour toute la salle. */
+export type Tarif = {
   id: string;
+  libelle: string;
+  prixCentimes: number;
+  rangDebut: number | null;
+  rangFin: number | null;
+};
+
+export type Lieu = {
+  id: string;
+  nom: string;
+  adresse: string;
+  codePostal: string;
+  ville: string;
+  rangs: number;
+  placesParRang: number;
+};
+
+export type Seance = { id: string; debut: string; lieu: Lieu; tarifs: Tarif[] };
+
+export type SeanceComplete = Seance & {
+  evenement: { slug: string; titre: string; artiste: string; genre: Genre; statut: "PUBLIE" | "ANNULE" };
+};
+
+export type Billet = {
+  code: string;
+  statut: "EN_ATTENTE" | "CONFIRMEE" | "ANNULEE";
+  payee: boolean;
+  /** Faux si la réservation se règle sur place. */
+  paiementEnLigne: boolean;
+  /** Page de paiement Stripe et heure limite, tant que le paiement est attendu. */
+  paiementUrl: string | null;
+  expireLe: string | null;
+  seanceId: string;
+  nom: string;
+  titre: string;
+  artiste: string;
+  lieu: string;
+  adresse: string;
   debut: string;
-  lieu: { id: string; nom: string; adresse: string; codePostal: string; ville: string; capacite: number };
-  tarifs: Tarif[];
+  totalCentimes: number;
+  places: { rang: number; numero: number; tarif: string; prixCentimes: number }[];
 };
 
 export type EvenementDetail = {

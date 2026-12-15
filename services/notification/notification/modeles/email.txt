@@ -1,0 +1,21 @@
+{{ titre }}
+
+{{ intro }}
+
+{{ billet.titre }}
+{{ billet.artiste }}
+{{ billet.debut | date_longue }}
+{{ billet.lieu }}, {{ billet.adresse }}
+
+{% for p in billet.places %}
+{{ p | nom_place }}  {{ p.tarif }}, {{ p.prix_centimes | prix }}
+{% endfor %}
+
+{% if not annulee %}
+Code de réservation : {{ billet.code[:5] }} {{ billet.code[5:] }}
+Voir ou annuler le billet : {{ lien }}
+{% else %}
+Voir la réservation : {{ lien }}
+{% endif %}
+
+Guichet est une démonstration : artistes, spectacles et salles sont fictifs.

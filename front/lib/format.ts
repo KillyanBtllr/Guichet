@@ -17,6 +17,12 @@ export function dateEnParts(iso: string) {
   };
 }
 
+/** « samedi 14 mars, 20 h 30 » */
+export function dateLongue(iso: string) {
+  const d = dateEnParts(iso);
+  return `${d.jour} ${d.numero} ${d.mois}, ${d.heure}`;
+}
+
 export function prix(centimes: number) {
   if (centimes === 0) return "Gratuit";
   const euros = centimes / 100;

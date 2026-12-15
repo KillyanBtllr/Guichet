@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import Form from "next/form";
 import Link from "next/link";
-import { GELATINES } from "@/lib/gelatines";
+import { NOMS } from "@/lib/affiche";
 import { GENRES, type Genre } from "@/lib/types";
 import s from "./Filtres.module.css";
 
@@ -20,24 +20,11 @@ export function Filtres({ villes, genre, ville, q }: Props) {
 
   return (
     <div className={s.filtres}>
-      {/* Choisir un genre, c'est glisser sa gélatine devant la lumière : toute la section se teinte. */}
-      <motion.div
-        className={s.lumiere}
-        initial={false}
-        animate={{ backgroundColor: genre ? GELATINES[genre].couleurs[0] : "#ffffff", opacity: genre ? 0.34 : 0 }}
-        transition={{ duration: 0.7 }}
-      />
       <nav className={s.genres} aria-label="Genres">
-        <Link href={lien()} scroll={false} aria-current={!genre ? "true" : undefined}>Tout</Link>
-        {GENRES.map((g) => (
-          <Link
-            key={g}
-            href={lien(g)}
-            scroll={false}
-            aria-current={g === genre ? "true" : undefined}
-            style={{ "--gelatine": GELATINES[g].couleurs[0] } as React.CSSProperties}
-          >
-            {GELATINES[g].nom}
+        {[undefined, ...GENRES].map((g) => (
+          <Link key={g ?? "tout"} href={lien(g)} scroll={false} aria-current={g === genre ? "true" : undefined}>
+            {g === genre && <motion.span layoutId="genre" className={s.actif} />}
+            <span>{g ? NOMS[g] : "Tout"}</span>
           </Link>
         ))}
       </nav>

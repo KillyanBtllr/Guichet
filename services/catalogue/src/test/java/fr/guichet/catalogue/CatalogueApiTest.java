@@ -85,6 +85,24 @@ class CatalogueApiTest {
     }
 
     @Test
+    void seanceAvecPlanEtZonesDePrix() throws Exception {
+        var detail = api.perform(get("/api/v1/evenements/la-dame-de-sel")).andReturn().getResponse()
+                .getContentAsString();
+        String id = JsonPath.read(detail, "$.seances[0].id");
+        api.perform(get("/api/v1/seances/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.evenement.slug").value("la-dame-de-sel"))
+                .andExpect(jsonPath("$.evenement.statut").value("PUBLIE"))
+                .andExpect(jsonPath("$.lieu.rangs").value(14))
+                .andExpect(jsonPath("$.lieu.placesParRang").value(14))
+                .andExpect(jsonPath("$.tarifs[1].libelle").value("Premier balcon"))
+                .andExpect(jsonPath("$.tarifs[1].rangDebut").value(7))
+                .andExpect(jsonPath("$.tarifs[1].rangFin").value(10));
+        api.perform(get("/api/v1/seances/00000000-0000-0000-0000-000000000000")).andExpect(status().isNotFound());
+        api.perform(get("/api/v1/seances/pas-un-uuid")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void administrationFermeeSansCle() throws Exception {
         api.perform(get("/api/v1/admin/evenements")).andExpect(status().isUnauthorized());
         api.perform(get("/api/v1/admin/evenements").header("X-API-Key", "fausse"))

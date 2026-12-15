@@ -1,0 +1,13 @@
+.zone { perspective: 1100px; }
+.pose, .relief { transform-style: preserve-3d; }
+.pose { transform: rotateX(8deg) rotateY(-24deg); }
+.feuilles {
+  --relief: 46px;
+  position: relative;
+  aspect-ratio: 1;
+  animation: ouvrir .9s cubic-bezier(.2, .9, .3, 1) backwards;
+}
+/* Les formes débordent de leur feuille : le cadre de la page les coupe. */
+.feuilles svg { overflow: visible; }
+@keyframes ouvrir { from { transform: rotateY(60deg) scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .feuilles { animation: none; } }

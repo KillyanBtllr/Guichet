@@ -66,14 +66,17 @@ resource "kubernetes_deployment_v1" "front" {
         }
 
         container {
-          name  = "front"
-          image = "guichet/front:${var.version_image}"
-          # Image chargée à la main sur les workers : ne jamais la chercher sur Docker Hub.
-          image_pull_policy = "Never"
+          name              = "front"
+          image             = local.image
+          image_pull_policy = "IfNotPresent"
 
           env {
             name  = "CATALOGUE_URL"
             value = var.url_catalogue
+          }
+          env {
+            name  = "RESERVATION_URL"
+            value = var.url_reservation
           }
 
           port {

@@ -8,10 +8,10 @@ import s from "./layout.module.css";
 
 export const metadata: Metadata = {
   title: { default: "Guichet, la billetterie du spectacle vivant", template: "%s | Guichet" },
-  description: "Concerts, théâtre, danse, humour, opéra et jeune public : toutes les dates à venir.",
+  description: "Concerts, théâtre, danse, humour, opéra et jeune public : choisissez vos places et réservez sans compte.",
 };
 
-export const viewport: Viewport = { themeColor: "#f1f3fb" };
+export const viewport: Viewport = { themeColor: "#000000" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -19,7 +19,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <header className={s.entete}>
           <Link href="/" className={s.marque}>Guichet</Link>
-          <Link href="/#programme" className={s.lien}>Programme</Link>
+          <nav className={s.liens} aria-label="Navigation principale">
+            <Link href="/#programme">Programme</Link>
+            <Link href="/reservations">Ma réservation</Link>
+          </nav>
         </header>
         <Animations>
           <main>{children}</main>

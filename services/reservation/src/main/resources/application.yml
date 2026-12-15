@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: reservation
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/reservation}
+    username: ${DB_USER:reservation}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 8s
+
+guichet:
+  catalogue:
+    url: ${CATALOGUE_URL:http://localhost:8080}
+  notification:
+    url: ${NOTIFICATION_URL:http://localhost:8082}
+  site:
+    # Adresse publique du site : Stripe y renvoie l'acheteur, les emails y mènent.
+    url: ${SITE_URL:http://localhost:3000}
+  stripe:
+    # Sans clé, rien n'est payé en ligne : les places se règlent sur place.
+    cle: ${STRIPE_SECRET_KEY:}
+    api: ${STRIPE_API_BASE:https://api.stripe.com}
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db

@@ -29,12 +29,23 @@ class DonneesDemo implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (jdbc.sql("select exists (select 1 from evenement)").query(Boolean.class).single()) {
-            return;
+        if (vide("select 1 from evenement")) {
+            charger("demo/catalogue.sql");
         }
-        var script = new ResourceDatabasePopulator(new ClassPathResource("demo/catalogue.sql"));
+        // À part : complète aussi les démonstrations chargées avant l'arrivée des plans de salle.
+        if (vide("select 1 from tarif where rang_debut is not null or rang_fin is not null")) {
+            charger("demo/salles.sql");
+        }
+    }
+
+    private boolean vide(String requete) {
+        return !jdbc.sql("select exists (" + requete + ")").query(Boolean.class).single();
+    }
+
+    private void charger(String fichier) {
+        var script = new ResourceDatabasePopulator(new ClassPathResource(fichier));
         script.setSqlScriptEncoding("UTF-8");
         script.execute(source);
-        log.info("Catalogue de démonstration chargé");
+        log.info("Données de démonstration chargées : {}", fichier);
     }
 }

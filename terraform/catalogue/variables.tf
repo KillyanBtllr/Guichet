@@ -5,9 +5,9 @@ variable "kubeconfig" {
 }
 
 variable "version_image" {
-  description = "Version de l'image guichet/catalogue, déjà chargée sur les workers."
+  description = "« latest », ou l'identifiant complet d'un commit publié pour revenir à une ancienne version."
   type        = string
-  default     = "0.1.0"
+  default     = "latest"
 }
 
 variable "profil_spring" {

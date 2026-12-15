@@ -62,7 +62,7 @@ public class AdministrationService {
         var lieu = lieux.findById(requete.lieuId())
                 .orElseThrow(() -> new IntrouvableException("Aucun lieu " + requete.lieuId()));
         var seance = new Seance(evenement, lieu, requete.debut());
-        requete.tarifs().forEach(t -> seance.ajouterTarif(t.libelle(), t.prixCentimes()));
+        requete.tarifs().forEach(seance::ajouterTarif);
         seances.save(seance);
         return detail(evenement);
     }

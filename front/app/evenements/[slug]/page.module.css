@@ -1,58 +1,74 @@
 .vide { min-height: 100svh; }
 
-.fiche {
-  position: relative;
-  isolation: isolate;
+.entete {
   display: grid;
-  grid-template-columns: minmax(280px, 5fr) 7fr;
-  gap: clamp(28px, 5vw, 80px);
-  max-width: 1320px;
-  margin-inline: auto;
-  padding: 112px var(--marge) 40px;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: clamp(28px, 6vw, 100px);
+  align-items: center;
+  min-height: min(calc(100svh - var(--entete)), 760px);
+  padding: 48px clamp(32px, 8vw, 140px) 48px var(--marge);
+  overflow: clip;
 }
-/* Halo de la gélatine du spectacle, projeté sur toute la largeur de la page. */
-.fiche::before {
-  content: "";
-  position: absolute;
-  inset: 0 calc(50% - 50vw);
-  z-index: -1;
-  background:
-    radial-gradient(60% 50% at 12% 18%, color-mix(in srgb, var(--g1) 42%, transparent), transparent),
-    radial-gradient(50% 46% at 88% 60%, color-mix(in srgb, var(--g2) 34%, transparent), transparent),
-    radial-gradient(40% 36% at 50% 0%, color-mix(in srgb, var(--g3) 30%, transparent), transparent);
-}
-
-.visuel { position: sticky; top: 32px; align-self: start; }
-
-.annule {
-  width: fit-content;
-  margin-bottom: 16px;
-  padding: 10px 16px;
-  border-radius: 12px;
-  background: var(--encre);
-  color: #fff;
-  font-weight: 600;
-}
-.genre { font-weight: 600; }
-.cadreTitre { container-type: inline-size; }
+.presentation { container-type: inline-size; }
 .titre {
-  margin-block: 12px 18px;
   font-family: var(--affiche);
-  font-size: min(var(--corps), 7rem);
+  font-size: min(var(--corps), 9.5rem);
   font-stretch: var(--chasse);
-  font-weight: 850;
-  line-height: .92;
+  font-weight: 900;
+  line-height: .88;
+  letter-spacing: -.035em;
+}
+.artiste { margin-top: 24px; font-size: 1.5rem; font-weight: 700; }
+.accroche { max-width: 44ch; margin-top: 6px; font-size: 1.25rem; line-height: 1.4; }
+
+.corps {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: 56px clamp(28px, 6vw, 100px);
+  padding: clamp(48px, 6vw, 88px) var(--marge);
+  background: var(--blanc);
+}
+.corps h2 {
+  margin-bottom: 20px;
+  font-family: var(--affiche);
+  font-size: clamp(1.8rem, 3.6vw, 2.8rem);
+  font-stretch: 115%;
+  font-weight: 900;
+  line-height: 1;
   letter-spacing: -.025em;
 }
-.artiste { font-size: 1.4rem; font-weight: 600; }
-.accroche { max-width: 40ch; margin-top: 18px; font-size: 1.35rem; line-height: 1.35; }
-.description { max-width: 64ch; margin-top: 14px; font-size: 1.05rem; line-height: 1.6; }
 
-.dates { margin-top: 44px; }
-.dates h2 { margin-bottom: 16px; font-size: 1.5rem; }
-.note { margin-top: 16px; color: var(--encre-douce); }
+.ligne {
+  display: grid;
+  grid-template-columns: 112px 1fr auto;
+  gap: 12px 20px;
+  align-items: center;
+  padding-block: 18px;
+  border-top: 2px solid var(--noir);
+}
+.ligne:last-child { border-bottom: 2px solid var(--noir); }
+.date { display: grid; line-height: 1.1; }
+.date strong {
+  font-family: var(--affiche);
+  font-size: 3.6rem;
+  font-weight: 900;
+  line-height: .85;
+  letter-spacing: -.04em;
+}
+.lieu { display: grid; }
+.lieu strong { font-size: 1.15rem; }
+.heure::first-letter { text-transform: uppercase; }
 
-@media (max-width: 860px) {
-  .fiche { grid-template-columns: 1fr; padding-top: 92px; }
-  .visuel { position: static; }
+.propos p { max-width: 62ch; font-size: 1.1rem; line-height: 1.6; }
+.propos .genre { margin-top: 18px; color: var(--gris-sur-blanc); font-size: 1rem; }
+
+@media (max-width: 900px) {
+  .entete, .corps { grid-template-columns: minmax(0, 1fr); }
+  .entete { min-height: 0; padding-right: var(--marge); }
+  .entete > :last-child { width: min(64vw, 320px); margin: 8px auto 24px; }
+}
+@media (max-width: 560px) {
+  .ligne { grid-template-columns: 84px 1fr; }
+  .date strong { font-size: 2.9rem; }
+  .ligne :global(.bouton) { grid-column: 1 / -1; }
 }

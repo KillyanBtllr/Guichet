@@ -1,42 +1,43 @@
 .filtres {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px 28px;
+  gap: 18px 32px;
   justify-content: space-between;
-  margin-block: 28px 36px;
+  margin-block: clamp(24px, 4vw, 48px) 36px;
 }
 
-.lumiere {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  mask-image: linear-gradient(transparent, #000 220px, #000 calc(100% - 220px), transparent);
-}
-
-.genres { display: flex; flex-wrap: wrap; gap: 8px; }
+.genres { display: flex; flex-wrap: wrap; margin-left: -14px; }
 .genres a {
-  padding: 10px 18px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--gelatine, #fff) 38%, rgb(255 255 255 / .7));
+  position: relative;
+  padding: 10px 14px;
   color: inherit;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
-  transition: background-color .2s;
 }
-.genres a:hover { background: color-mix(in srgb, var(--gelatine, #fff) 70%, #fff); }
-.genres a[aria-current] { background: var(--encre); color: #fff; }
+.genres a:hover { color: var(--rouge); }
+.genres a[aria-current] { color: var(--blanc); }
+.genres a span { position: relative; }
+.genres a .actif { position: absolute; inset: 0; background: var(--rouge); }
 
-.recherche { display: flex; flex-wrap: wrap; gap: 8px; }
+.recherche { display: flex; flex-wrap: wrap; flex: 0 1 auto; }
 .recherche :is(select, input, button) {
-  height: 44px;
+  height: 46px;
   padding-inline: 14px;
-  border: 1px solid rgb(28 15 74 / .22);
-  border-radius: 12px;
-  background: rgb(255 255 255 / .7);
-  color: inherit;
-  font: inherit;
+  border: 2px solid var(--noir);
+  border-radius: 0;
+  background: var(--blanc);
 }
-.recherche input::placeholder { color: var(--encre-douce); opacity: 1; }
-.recherche button { font-weight: 600; cursor: pointer; }
-.texte { flex: 1 1 180px; }
+.recherche label + label, .recherche button { margin-left: -2px; }
+.recherche input::placeholder { color: var(--gris-sur-blanc); opacity: 1; }
+.recherche button { background: var(--noir); color: var(--blanc); font-weight: 700; cursor: pointer; }
+.recherche button:hover { background: var(--rouge); border-color: var(--rouge); }
+.recherche :focus-visible { position: relative; z-index: 1; }
+.texte { flex: 1 1 150px; }
 .texte input { width: 100%; }
+
+@media (max-width: 560px) {
+  .recherche { width: 100%; }
+  .recherche label:first-of-type, .recherche select { width: 100%; }
+  .recherche label + label { margin: -2px 0 0; }
+  .recherche button { margin-top: -2px; }
+}

@@ -1,29 +1,34 @@
 :root {
-  --encre: #1c0f4a;
-  --encre-douce: #51477a;
-  --lumiere: #f1f3fb;
+  --noir: #000;
+  --blanc: #fff;
+  --rouge: #e0101b;
+  --gris-sur-noir: #a6a6a6;
+  --gris-sur-blanc: #595959;
   --affiche: "Anybody Variable", sans-serif;
-  --marge: clamp(18px, 4vw, 56px);
+  --marge: clamp(16px, 4vw, 56px);
+  --entete: 64px;
   color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--entete); }
 
 body {
   margin: 0;
   overflow-x: clip;
-  background: var(--lumiere);
-  color: var(--encre);
+  background: var(--noir);
+  color: var(--noir);
   font-family: "Schibsted Grotesk Variable", system-ui, sans-serif;
   font-size: 1rem;
   line-height: 1.5;
 }
 
-h1, h2, h3, p, dl, dd { margin: 0; }
+h1, h2, h3, p, dl, dd, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button, input, select { font: inherit; color: inherit; }
 
-:focus-visible { outline: 3px solid var(--encre); outline-offset: 3px; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 
 .sr-only {
   position: absolute;
@@ -33,3 +38,21 @@ h1, h2, h3, p, dl, dd { margin: 0; }
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.bouton {
+  display: inline-block;
+  padding: 14px 24px;
+  border: 0;
+  background: var(--rouge);
+  color: var(--blanc);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.bouton:hover { background: var(--blanc); color: var(--noir); }
+.bouton:disabled { background: #333; color: var(--gris-sur-noir); cursor: progress; }
+/* Sur fond blanc, le survol passe au noir : le blanc y disparaîtrait. */
+.surBlanc .bouton:hover { background: var(--noir); color: var(--blanc); }

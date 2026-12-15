@@ -5,7 +5,7 @@ on:
   push:
     branches: [master]
     paths:
-      - services/catalogue/**
+      - services/**
       - front/**
       - .github/workflows/images.yml
   workflow_dispatch:
@@ -28,6 +28,10 @@ jobs:
         include:
           - application: catalogue
             dossier: services/catalogue
+          - application: reservation
+            dossier: services/reservation
+          - application: notification
+            dossier: services/notification
           - application: front
             dossier: front
     steps:

@@ -1,0 +1,35 @@
+.retrouver {
+  display: grid;
+  align-content: center;
+  min-height: 78svh;
+  padding: 48px var(--marge);
+  color: var(--blanc);
+}
+.retrouver h1 {
+  font-family: var(--affiche);
+  font-size: clamp(2.2rem, 9vw, 7.5rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: .92;
+  letter-spacing: -.035em;
+}
+.retrouver label { margin-block: 22px 14px; font-size: 1.15rem; }
+.saisie { display: flex; flex-wrap: wrap; max-width: 820px; }
+.saisie input {
+  flex: 1 1 300px;
+  min-width: 0;
+  height: 84px;
+  padding-inline: 20px;
+  border: 0;
+  border-radius: 0;
+  background: var(--blanc);
+  color: var(--noir);
+  font-family: var(--affiche);
+  font-size: clamp(1.6rem, 6vw, 2.8rem);
+  font-weight: 900;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.saisie button { min-height: 64px; flex: 1 0 auto; font-size: 1.1rem; }
+.saisie button:hover { background: #a90a13; color: var(--blanc); }
+.retrouver [role="alert"] { margin-top: 16px; font-size: 1.1rem; font-weight: 700; }

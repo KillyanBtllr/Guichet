@@ -14,7 +14,7 @@ export default function Accueil({ searchParams }: PageProps<"/">) {
       <Suspense fallback={<div className={s.sceneVide} />}>
         <ALaUne />
       </Suspense>
-      <section id="programme" className={s.programme}>
+      <section id="programme" className={`${s.programme} surBlanc`}>
         <h2 className={s.titre}>Le programme</h2>
         <Suspense fallback={<div className={s.programmeVide} />}>
           <Programme searchParams={searchParams} />
@@ -64,7 +64,7 @@ async function Programme({ searchParams }: Pick<PageProps<"/">, "searchParams">)
       {resultat.contenu.length === 0 ? (
         <div className={s.vide}>
           <p>Aucun spectacle ne correspond à ces critères.</p>
-          <Link href="/" scroll={false}>Voir tout le programme</Link>
+          <Link href="/" scroll={false} className="bouton">Voir tout le programme</Link>
         </div>
       ) : (
         <Grille evenements={resultat.contenu} />

@@ -21,6 +21,8 @@ public class Lieu {
     private String codePostal;
     private String ville;
     private int capacite;
+    private int rangs;
+    private int placesParRang;
 
     protected Lieu() {
     }
@@ -31,6 +33,8 @@ public class Lieu {
         this.codePostal = r.codePostal();
         this.ville = r.ville();
         this.capacite = r.capacite();
+        this.rangs = r.rangs();
+        this.placesParRang = r.placesParRang();
     }
 
     public UUID getId() { return id; }
@@ -39,4 +43,6 @@ public class Lieu {
     public String getCodePostal() { return codePostal; }
     public String getVille() { return ville; }
     public int getCapacite() { return capacite; }
+    public int getRangs() { return rangs; }
+    public int getPlacesParRang() { return placesParRang; }
 }

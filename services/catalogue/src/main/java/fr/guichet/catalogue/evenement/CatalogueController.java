@@ -2,6 +2,7 @@ package fr.guichet.catalogue.evenement;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import fr.guichet.catalogue.commun.PageReponse;
 import fr.guichet.catalogue.evenement.CatalogueService.Criteres;
@@ -41,6 +42,11 @@ class CatalogueController {
     @GetMapping("/evenements/{slug}")
     EvenementDetail parSlug(@PathVariable String slug) {
         return catalogue.parSlug(slug);
+    }
+
+    @GetMapping("/seances/{id}")
+    SeanceComplete seance(@PathVariable UUID id) {
+        return catalogue.seance(id);
     }
 
     /** Villes ayant au moins une séance à venir, pour alimenter le filtre. */

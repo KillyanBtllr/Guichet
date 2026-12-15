@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -17,6 +18,16 @@ public record SeanceRequete(
         @NotNull @Future Instant debut,
         @NotEmpty List<@Valid @NotNull TarifRequete> tarifs) {
 
-    public record TarifRequete(@NotBlank @Size(max = 60) String libelle, @NotNull @Min(0) Integer prixCentimes) {
+    /** Sans {@code rangDebut} ni {@code rangFin}, le tarif vaut pour toute la salle. */
+    public record TarifRequete(
+            @NotBlank @Size(max = 60) String libelle,
+            @NotNull @Min(0) Integer prixCentimes,
+            @Min(1) Integer rangDebut,
+            @Min(1) Integer rangFin) {
+
+        @AssertTrue(message = "rangFin doit suivre rangDebut")
+        boolean isRangs() {
+            return rangDebut == null || rangFin == null || rangDebut <= rangFin;
+        }
     }
 }

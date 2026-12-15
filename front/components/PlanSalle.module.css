@@ -1,0 +1,51 @@
+.plan { max-width: 620px; user-select: none; }
+
+.scene {
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 5px solid var(--blanc);
+  border-radius: 0 0 50% 50% / 0 0 16px 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.zone + .zone { margin-top: 14px; }
+.tarifs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-bottom: 6px;
+  font-size: .95rem;
+}
+
+.rang {
+  display: grid;
+  grid-template-columns: 18px repeat(var(--moitie), 1fr) .6fr repeat(var(--reste), 1fr);
+  align-items: center;
+}
+.lettre { color: var(--gris-sur-noir); font-size: .85rem; font-weight: 600; }
+
+/* Le bouton occupe toute la case, le fauteuil dessiné est un peu plus petit. */
+.place {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.place::before {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  border-radius: 12% 12% 42% 42%;
+  background: var(--rouge);
+  transition: background-color .15s, scale .25s cubic-bezier(.3, 1.8, .5, 1);
+}
+.place:hover::before { scale: 1.18; background: #ff5a62; }
+.place[aria-pressed="true"]::before { scale: 1.12; background: var(--blanc); }
+.place[aria-disabled="true"] { cursor: not-allowed; }
+.place[aria-disabled="true"]:hover::before { scale: 1; background: var(--rouge); }
+.place[data-prise]::before,
+.place[data-prise]:hover::before { scale: .9; background: #2b2b2b; }
+.place:focus-visible { z-index: 1; outline: 3px solid var(--blanc); outline-offset: 0; }

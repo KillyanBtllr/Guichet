@@ -31,16 +31,70 @@ services:
         condition: service_healthy
     mem_limit: 512m
 
+  reservation-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: reservation
+      POSTGRES_USER: reservation
+      POSTGRES_PASSWORD: local
+    volumes:
+      - reservation-db:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U reservation -h 127.0.0.1
+      interval: 3s
+      retries: 20
+    mem_limit: 256m
+
+  reservation:
+    build: services/reservation
+    image: ghcr.io/killyanbtllr/guichet-reservation:latest
+    environment:
+      DB_URL: jdbc:postgresql://reservation-db:5432/reservation
+      DB_USER: reservation
+      DB_PASSWORD: local
+      CATALOGUE_URL: http://catalogue:8080
+      NOTIFICATION_URL: http://notification:8080
+      SITE_URL: http://localhost:3000
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+    ports:
+      - 127.0.0.1:8081:8080
+    depends_on:
+      reservation-db:
+        condition: service_healthy
+    mem_limit: 512m
+
+  notification:
+    build: services/notification
+    image: ghcr.io/killyanbtllr/guichet-notification:latest
+    environment:
+      SMTP_HOTE: ${SMTP_HOTE:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_CHIFFREMENT: ${SMTP_CHIFFREMENT:-aucun}
+      SMTP_UTILISATEUR: ${SMTP_UTILISATEUR:-}
+      SMTP_MOT_DE_PASSE: ${SMTP_MOT_DE_PASSE:-}
+      EXPEDITEUR: ${EXPEDITEUR:-Guichet <billets@guichet.test>}
+    mem_limit: 128m
+
+  # Boîte aux lettres d'essai : les emails s'y lisent sur http://localhost:8025 et ne partent nulle part.
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - 127.0.0.1:8025:8025
+    mem_limit: 64m
+
   front:
     build: front
     image: ghcr.io/killyanbtllr/guichet-front:latest
     environment:
       CATALOGUE_URL: http://catalogue:8080
+      RESERVATION_URL: http://reservation:8080
     ports:
       - 127.0.0.1:3000:3000
     depends_on:
       - catalogue
+      - reservation
     mem_limit: 384m
 
 volumes:
   catalogue-db:
+  reservation-db:

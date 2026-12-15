@@ -4,4 +4,6 @@
 *.tfstate.*
 *.tfplan
 *.auto.tfvars
-terraform/image.tar
+
+# Clés et mots de passe locaux
+.env

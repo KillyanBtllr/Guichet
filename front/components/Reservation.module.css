@@ -1,0 +1,93 @@
+.reservation {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  border-top: 1px solid #333;
+  color: var(--blanc);
+}
+
+.vue {
+  position: sticky;
+  top: var(--entete);
+  height: calc(100svh - var(--entete));
+  overflow: hidden;
+}
+.legendeVue {
+  position: absolute;
+  left: var(--marge);
+  bottom: 24px;
+  padding: 8px 14px;
+  background: var(--blanc);
+  color: var(--noir);
+  font-weight: 700;
+}
+
+.panneau { padding: 32px var(--marge) 64px clamp(16px, 3vw, 44px); }
+
+.legende { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 20px; font-size: .95rem; }
+.legende li { display: flex; gap: 8px; align-items: center; }
+.legende li::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 12% 12% 42% 42%;
+  background: var(--rouge);
+}
+.legende [data-etat="prise"]::before { background: #2b2b2b; }
+.legende [data-etat="choisie"]::before { background: var(--blanc); }
+
+.consigne { margin-top: 18px; font-size: 1.1rem; }
+.consigne:empty { display: none; }
+.erreur { margin-top: 18px; padding: 14px 18px; background: var(--blanc); color: var(--noir); font-weight: 700; border-left: 10px solid var(--rouge); }
+
+.formulaire { max-width: 620px; margin-top: 28px; }
+.places li { overflow: hidden; }
+.place {
+  display: grid;
+  grid-template-columns: 3.4rem 1fr auto auto;
+  gap: 14px;
+  align-items: center;
+  padding-block: 10px;
+  border-bottom: 1px solid #3d3d3d;
+}
+.place strong { font-family: var(--affiche); font-size: 1.7rem; font-weight: 900; line-height: 1; }
+.prix { font-weight: 700; }
+.place button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--gris-sur-noir);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.place button:hover { color: var(--blanc); }
+.formulaire :is(input, select) {
+  width: 100%;
+  height: 48px;
+  padding-inline: 14px;
+  border: 2px solid #6b6b6b;
+  border-radius: 0;
+  background: var(--noir);
+}
+.place select { height: 42px; padding-inline: 8px; }
+.formulaire :is(input, select):hover { border-color: var(--blanc); }
+
+.champs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+.champs label { display: grid; gap: 6px; font-weight: 600; }
+.champs input { font-weight: 400; }
+.champs p { grid-column: 1 / -1; color: var(--gris-sur-noir); font-size: .95rem; }
+
+.valider { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; justify-content: space-between; margin-top: 28px; }
+.valider strong { display: block; font-family: var(--affiche); font-size: 2.6rem; font-stretch: 115%; font-weight: 900; line-height: 1; }
+.valider button { flex: 1 1 220px; padding-block: 18px; font-size: 1.1rem; }
+
+@media (max-width: 900px) {
+  .reservation { grid-template-columns: minmax(0, 1fr); }
+  .vue { z-index: 2; height: 34svh; border-bottom: 1px solid #333; }
+  .legendeVue { left: 12px; bottom: 12px; font-size: .9rem; }
+  .panneau { padding: 24px 14px 56px; }
+}
+@media (max-width: 480px) {
+  .champs { grid-template-columns: 1fr; }
+  .place { gap: 10px; }
+}

@@ -5,9 +5,9 @@ variable "kubeconfig" {
 }
 
 variable "version_image" {
-  description = "Version de l'image guichet/front, déjà chargée sur les workers."
+  description = "« latest », ou l'identifiant complet d'un commit publié pour revenir à une ancienne version."
   type        = string
-  default     = "0.1.0"
+  default     = "latest"
 }
 
 variable "exemplaires" {
@@ -31,4 +31,10 @@ variable "url_catalogue" {
   description = "Adresse du catalogue dans le cluster (sortie « url_interne » du projet catalogue)."
   type        = string
   default     = "http://catalogue.guichet-catalogue:8080"
+}
+
+variable "url_reservation" {
+  description = "Adresse des réservations dans le cluster (sortie « url_interne » du projet reservation)."
+  type        = string
+  default     = "http://reservation.guichet-reservation:8080"
 }

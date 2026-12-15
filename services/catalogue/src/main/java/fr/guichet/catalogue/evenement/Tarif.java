@@ -11,7 +11,10 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-/** Prix affiché au catalogue. Les places restantes relèvent du futur service de réservation. */
+/**
+ * Prix d'une place, pour toute la salle ou seulement certains rangs.
+ * Les places restantes relèvent du service de réservation.
+ */
 @Entity
 @Table(name = "tarif")
 public class Tarif {
@@ -26,17 +29,23 @@ public class Tarif {
 
     private String libelle;
     private int prixCentimes;
+    private Integer rangDebut;
+    private Integer rangFin;
 
     protected Tarif() {
     }
 
-    Tarif(Seance seance, String libelle, int prixCentimes) {
+    Tarif(Seance seance, String libelle, int prixCentimes, Integer rangDebut, Integer rangFin) {
         this.seance = seance;
         this.libelle = libelle;
         this.prixCentimes = prixCentimes;
+        this.rangDebut = rangDebut;
+        this.rangFin = rangFin;
     }
 
     public UUID getId() { return id; }
     public String getLibelle() { return libelle; }
     public int getPrixCentimes() { return prixCentimes; }
+    public Integer getRangDebut() { return rangDebut; }
+    public Integer getRangFin() { return rangFin; }
 }

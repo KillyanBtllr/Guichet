@@ -7,6 +7,7 @@ import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import fr.guichet.catalogue.commun.IntrouvableException;
@@ -59,6 +60,11 @@ public class CatalogueService {
         var evenement = evenements.findBySlugAndStatutNot(slug, Statut.BROUILLON)
                 .orElseThrow(() -> new IntrouvableException("Aucun événement « " + slug + " »"));
         return EvenementDetail.de(evenement, seances.aVenir(List.of(evenement.getId()), horloge.instant()));
+    }
+
+    public SeanceComplete seance(UUID id) {
+        return seances.publique(id).map(SeanceComplete::de)
+                .orElseThrow(() -> new IntrouvableException("Aucune séance " + id));
     }
 
     public List<String> villes() {

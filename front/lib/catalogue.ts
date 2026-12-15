@@ -1,5 +1,5 @@
 import "server-only";
-import type { EvenementDetail, EvenementResume, Genre, Page } from "./types";
+import type { EvenementDetail, EvenementResume, Genre, Page, SeanceComplete } from "./types";
 
 const BASE = process.env.CATALOGUE_URL ?? "http://localhost:8080";
 
@@ -26,6 +26,12 @@ export async function evenementsALaUne() {
 
 export function evenement(slug: string) {
   return lire<EvenementDetail>(`/evenements/${encodeURIComponent(slug)}`);
+}
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export async function seance(id: string) {
+  return UUID.test(id) ? lire<SeanceComplete>(`/seances/${id}`) : null;
 }
 
 export async function villes() {

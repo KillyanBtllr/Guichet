@@ -1,6 +1,7 @@
 # Guichet
 
-Billetterie de spectacles (concerts, théâtre, danse, opéra…), découpée en services.
+Billetterie de spectacles (concerts, théâtre, danse, opéra…), découpée en services. On choisit ses places sur le plan
+de la salle, on paie par carte avec Stripe et on reçoit son billet par email, sans créer de compte.
 
 ![Page d'accueil de Guichet](docs/accueil.jpg)
 
@@ -14,23 +15,46 @@ cd Guichet
 docker compose up -d
 ```
 
-Ouvre ensuite http://localhost:3000. Le premier lancement télécharge environ 350 Mo d'images. Des spectacles fictifs
+Ouvre ensuite http://localhost:3000. Le premier lancement télécharge environ 475 Mo d'images. Des spectacles fictifs
 sont chargés automatiquement.
 
-Pour arrêter : `docker compose down` (ajouter `-v` pour effacer aussi la base). Pour passer à la dernière version :
+Les emails ne partent nulle part : ils se lisent dans une boîte d'essai, sur http://localhost:8025.
+
+### Payer en ligne (facultatif)
+
+Sans réglage, les places sont réservées tout de suite et se règlent sur place. Pour essayer le paiement par carte :
+
+1. Copier `.env.example` en `.env` (Git ignore ce fichier).
+2. Y coller la clé secrète de **test** d'un compte Stripe, `sk_test_…`
+   ([tableau de bord Stripe](https://dashboard.stripe.com/test/apikeys)).
+3. Relancer `docker compose up -d`.
+
+La carte de test est `4242 4242 4242 4242`, avec une date future et un code au choix. Aucun argent ne circule.
+Le même fichier permet d'indiquer un vrai serveur d'envoi d'emails.
+
+### Arrêter, mettre à jour
+
+Pour arrêter : `docker compose down` (ajouter `-v` pour effacer aussi les bases). Pour passer à la dernière version :
 `git pull`, `docker compose pull`, puis `docker compose up -d`.
 
 ## Contenu
 
 | Dossier | Rôle | Technique |
 |---|---|---|
-| `services/catalogue` | Événements, séances, lieux et tarifs affichés | Spring Boot 4.2, Java 25, PostgreSQL 18 |
-| `front` | Site public | Next.js 16, Motion |
-| `terraform/catalogue` | Déploiement du catalogue et de sa base | Terraform |
-| `terraform/front` | Déploiement du front | Terraform |
+| `services/catalogue` | Événements, séances, salles et tarifs affichés | Spring Boot 4.2, Java 25, PostgreSQL 18 |
+| `services/reservation` | Places prises, billets, paiement Stripe, emails à envoyer | Spring Boot 4.2, Java 25, PostgreSQL 18 |
+| `services/notification` | Mise en forme et envoi des emails | Python 3.14, FastAPI |
+| `front` | Site public | Next.js 16, React Three Fiber, Motion |
+| `terraform/*` | Déploiement, un projet par application | Terraform |
 
-Le catalogue ne gère ni les places restantes, ni les réservations, ni les paiements, ni les comptes :
-ce sera le rôle d'autres services, qui s'appuieront sur les identifiants de séance et de tarif.
+Comment une réservation se déroule :
+
+- Les places sont bloquées dès l'envoi du formulaire. PostgreSQL refuse de vendre deux fois la même place.
+- Avec Stripe, elles sont gardées 31 minutes, le temps de payer sur la page de Stripe. Le service demande ensuite à
+  Stripe si le paiement est fait, même si l'acheteur ne revient pas sur le site. Il n'y a donc pas de webhook à régler.
+- Le code du billet permet de le retrouver. Pour l'annuler, il faut aussi l'email donné à la réservation. Un billet
+  payé en ligne est remboursé.
+- Un email part à la confirmation, la veille du spectacle et à l'annulation. Si l'envoi échoue, il est retenté.
 
 ## Développer
 
@@ -38,23 +62,32 @@ Pour essayer du code modifié, construire les images au lieu de les télécharge
 À chaque changement sur `master`, GitHub publie les nouvelles images
 ([workflow](.github/workflows/images.yml)).
 
-Pour modifier le front avec rechargement automatique (Node.js 24), lancer le catalogue seul dans Docker :
+Pour modifier le front avec rechargement automatique (Node.js 24), lancer les services dans Docker et arrêter seulement
+le front :
 
 ```
+docker compose up -d --build
 docker compose stop front
-docker compose up -d --build catalogue
 cd front
 npm ci
 npm run dev
 ```
 
-Le site est sur http://localhost:3000 et l'API sur http://localhost:8080.
+Le site est sur http://localhost:3000, l'API du catalogue sur http://localhost:8080 et celle des réservations sur
+http://localhost:8081.
 
-Les tests du catalogue démarrent un vrai PostgreSQL. Ils passent par Docker, sans installer Java ni Maven
-(commande pour PowerShell et Docker Desktop, depuis la racine du projet) :
+Les tests passent par Docker, sans installer Java, Maven ni Python (commandes pour PowerShell et Docker Desktop, depuis
+la racine du projet). Ceux du catalogue et des réservations démarrent un vrai PostgreSQL. Pour les réservations,
+remplacer `services/catalogue` par `services/reservation` :
 
 ```powershell
 docker run --rm -v "${PWD}/services/catalogue:/src:ro" -v guichet-m2:/root/.m2 -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal maven:3.9-eclipse-temurin-25 sh -c "cp -r /src /app && cd /app && mvn -B test"
+```
+
+Ceux des notifications :
+
+```powershell
+docker run --rm -v "${PWD}/services/notification:/src:ro" python:3.14-slim sh -c "cp -r /src /app && cd /app && pip install -q -r requirements-dev.txt && python -m pytest"
 ```
 
 ## API du catalogue
@@ -63,6 +96,7 @@ docker run --rm -v "${PWD}/services/catalogue:/src:ro" -v guichet-m2:/root/.m2 -
 |---|---|
 | `GET /api/v1/evenements` | Liste paginée. Filtres : `genre`, `ville`, `q`, `du`, `au`, `aLaUne`, `page`, `taille` |
 | `GET /api/v1/evenements/{slug}` | Détail, séances à venir et tarifs |
+| `GET /api/v1/seances/{id}` | Une séance, sa salle et ses tarifs par rangée |
 | `GET /api/v1/villes`, `GET /api/v1/lieux` | Villes ayant une date à venir, lieux |
 | `GET, POST /api/v1/admin/evenements` | Lister (brouillons compris), créer |
 | `PUT, DELETE /api/v1/admin/evenements/{id}` | Modifier, supprimer |
@@ -73,6 +107,15 @@ docker run --rm -v "${PWD}/services/catalogue:/src:ro" -v guichet-m2:/root/.m2 -
 Les routes `admin` exigent l'en-tête `X-API-Key` (`local` avec Docker Compose, `cle_admin` de
 `terraform/catalogue/secrets.auto.tfvars` sur le cluster).
 Les prix sont en centimes et les dates en UTC.
+
+## API des réservations
+
+| Route | Usage |
+|---|---|
+| `GET /api/v1/seances/{id}/disponibilite` | Places prises, et si le paiement en ligne est actif |
+| `POST /api/v1/reservations` | Réserver de 1 à 6 places. 409 si l'une d'elles vient d'être prise |
+| `GET /api/v1/reservations/{code}` | Le billet |
+| `POST /api/v1/reservations/{code}/annulation` | Annuler, avec l'email donné à la réservation |
 
 ## Déployer avec Terraform
 
@@ -85,28 +128,32 @@ Ansible depuis WSL, en suivant [ce tutoriel](https://nouvy.fr/wiki/cluster-kuber
 Il faut Terraform 1.11 ou plus, et un accès au cluster dans `~/.kube/vagrant-config`. Pour un autre cluster, adapter
 les valeurs par défaut dans le `variables.tf` de chaque projet, et le `config_path` du `versions.tf`.
 
-1. Charger l'image sur les workers, une fois par version (le cluster n'a pas de registre) :
+Les images viennent de GHCR, où GitHub les publie à chaque changement sur `master`.
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File terraform\charger-image.ps1 catalogue 0.1.0
-   ```
+1. Dans `terraform/catalogue` et dans `terraform/reservation`, copier `secrets.auto.tfvars.example` en
+   `secrets.auto.tfvars` et y mettre des valeurs longues et aléatoires. La clé Stripe, facultative, va dans celui de
+   `terraform/reservation`. Git ignore ces fichiers.
 
-   Le script cherche le dossier Ansible dans `..\Vagrant2\ansible`, à côté du projet. Sinon, l'indiquer avec `-Ansible`.
-
-2. Pour le catalogue seulement, copier `secrets.auto.tfvars.example` en `secrets.auto.tfvars` et y mettre deux valeurs
-   longues et aléatoires. Git ignore ce fichier.
-
-3. Déployer, depuis `terraform/catalogue` puis depuis `terraform/front` :
+2. Déployer, depuis `terraform/catalogue`, `terraform/notification`, `terraform/reservation`, puis
+   `terraform/front` :
 
    ```
    terraform init
    terraform apply
    ```
 
-Le site est ensuite sur le port 30080 de chaque nœud.
+Le site est ensuite sur le port 30080 de chaque nœud, et la boîte d'essai des emails sur le port 30025. Pour envoyer de
+vrais emails à la place, indiquer un serveur dans `terraform/notification/secrets.auto.tfvars`.
 
-Pour publier une nouvelle version : charger l'image avec un nouveau numéro, changer `version_image` dans
-`variables.tf`, puis relancer `terraform apply`.
+Si l'adresse du site n'est pas `http://192.168.245.11:30080`, changer `url_site` dans `terraform/reservation` : elle
+sert au retour de Stripe et aux liens des emails.
+
+Pour passer à la dernière version publiée, relancer `terraform apply`. Pour revenir à une ancienne, indiquer
+l'identifiant complet de son commit : `terraform apply -var version_image=…`.
+
+Après un changement dans un `secrets.auto.tfvars`, augmenter `revision_secrets` dans le `variables.tf` du projet, sinon
+Terraform ne le voit pas.
 
 `terraform destroy` supprime l'application, mais laisse les données de PostgreSQL sur le nœud, dans
-`/var/lib/guichet/catalogue`. Un nouveau déploiement les retrouve si le mot de passe n'a pas changé.
+`/var/lib/guichet/catalogue` ou `/var/lib/guichet/reservation`. Un nouveau déploiement les retrouve si le mot de passe
+n'a pas changé.

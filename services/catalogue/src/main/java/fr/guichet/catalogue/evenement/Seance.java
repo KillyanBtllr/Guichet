@@ -49,8 +49,8 @@ public class Seance {
         this.debut = debut;
     }
 
-    void ajouterTarif(String libelle, int prixCentimes) {
-        tarifs.add(new Tarif(this, libelle, prixCentimes));
+    void ajouterTarif(SeanceRequete.TarifRequete t) {
+        tarifs.add(new Tarif(this, t.libelle(), t.prixCentimes(), t.rangDebut(), t.rangFin()));
     }
 
     public UUID getId() { return id; }

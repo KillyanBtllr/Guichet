@@ -24,12 +24,16 @@ public record EvenementDetail(
         static SeanceDetail de(Seance s) {
             return new SeanceDetail(s.getId(), s.getDebut(), LieuReponse.de(s.getLieu()),
                     s.getTarifs().stream()
-                            .map(t -> new TarifDetail(t.getId(), t.getLibelle(), t.getPrixCentimes()))
+                            .map(TarifDetail::de)
                             .toList());
         }
     }
 
-    public record TarifDetail(UUID id, String libelle, int prixCentimes) {
+    public record TarifDetail(UUID id, String libelle, int prixCentimes, Integer rangDebut, Integer rangFin) {
+
+        static TarifDetail de(Tarif t) {
+            return new TarifDetail(t.getId(), t.getLibelle(), t.getPrixCentimes(), t.getRangDebut(), t.getRangFin());
+        }
     }
 
     static EvenementDetail de(Evenement e, List<Seance> seances) {

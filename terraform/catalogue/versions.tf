@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/kubernetes"
       version = "~> 3.6"
     }
+    http = {
+      source  = "hashicorp/http"
+      version = "~> 3.5"
+    }
   }
 
   # L'état est gardé dans le cluster (secret « tfstate-default-guichet-catalogue »), pas sur le PC.

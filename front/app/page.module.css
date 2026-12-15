@@ -1,30 +1,33 @@
-.sceneVide { min-height: min(100svh, 880px); }
-.sansScene { height: 90px; }
+.sceneVide { height: calc(100svh - var(--entete)); }
+.sansScene { height: 40px; }
 
 .programme {
-  position: relative;
-  isolation: isolate;
-  padding: 72px var(--marge) 40px;
+  padding: clamp(48px, 8vw, 110px) var(--marge);
+  background: var(--blanc);
 }
 .titre {
   font-family: var(--affiche);
-  font-size: clamp(2.2rem, 6vw, 4.4rem);
-  font-stretch: 130%;
-  font-weight: 850;
-  line-height: 1;
-  letter-spacing: -.03em;
+  font-size: clamp(2.6rem, 10vw, 8.5rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  line-height: .9;
+  letter-spacing: -.035em;
 }
-.programmeVide { min-height: 100vh; }
+.programmeVide { min-height: 100svh; }
 
-.vide { padding-block: 64px; font-size: 1.2rem; }
-.vide a { color: inherit; font-weight: 600; }
+.vide {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+  padding-block: 40px 80px;
+  font-size: 1.2rem;
+}
 
-.pages { display: flex; gap: 12px; justify-content: center; margin-top: 44px; }
+.pages { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 48px; }
 .pages a {
-  padding: 13px 22px;
-  border-radius: 12px;
-  background: var(--encre);
-  color: #fff;
-  font-weight: 600;
+  border-bottom: 3px solid var(--rouge);
+  color: inherit;
+  font-weight: 700;
   text-decoration: none;
 }
+.pages a:hover { color: var(--rouge); }
