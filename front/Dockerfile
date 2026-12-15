@@ -1,4 +1,5 @@
-FROM node:24-alpine AS build
+# Le résultat est le même pour tous les processeurs : on construit toujours sur celui de la machine.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./

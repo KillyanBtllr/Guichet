@@ -17,7 +17,7 @@ services:
 
   catalogue:
     build: services/catalogue
-    image: guichet/catalogue:0.1.0
+    image: ghcr.io/killyanbtllr/guichet-catalogue:latest
     environment:
       DB_URL: jdbc:postgresql://catalogue-db:5432/catalogue
       DB_USER: catalogue
@@ -33,7 +33,7 @@ services:
 
   front:
     build: front
-    image: guichet/front:0.1.0
+    image: ghcr.io/killyanbtllr/guichet-front:latest
     environment:
       CATALOGUE_URL: http://catalogue:8080
     ports:

@@ -11,13 +11,14 @@ Il faut seulement [Docker](https://docs.docker.com/get-started/get-docker/) et G
 ```
 git clone https://github.com/KillyanBtllr/Guichet.git
 cd Guichet
-docker compose up -d --build
+docker compose up -d
 ```
 
-Ouvre ensuite http://localhost:3000. La première construction prend plusieurs minutes. Des spectacles fictifs sont
-chargés automatiquement.
+Ouvre ensuite http://localhost:3000. Le premier lancement télécharge environ 350 Mo d'images. Des spectacles fictifs
+sont chargés automatiquement.
 
-Pour arrêter : `docker compose down` (ajouter `-v` pour effacer aussi la base).
+Pour arrêter : `docker compose down` (ajouter `-v` pour effacer aussi la base). Pour passer à la dernière version :
+`git pull`, `docker compose pull`, puis `docker compose up -d`.
 
 ## Contenu
 
@@ -32,6 +33,10 @@ Le catalogue ne gère ni les places restantes, ni les réservations, ni les paie
 ce sera le rôle d'autres services, qui s'appuieront sur les identifiants de séance et de tarif.
 
 ## Développer
+
+Pour essayer du code modifié, construire les images au lieu de les télécharger : `docker compose up -d --build`.
+À chaque changement sur `master`, GitHub publie les nouvelles images
+([workflow](.github/workflows/images.yml)).
 
 Pour modifier le front avec rechargement automatique (Node.js 24), lancer le catalogue seul dans Docker :
 
