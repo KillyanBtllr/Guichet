@@ -9,6 +9,24 @@ import { nomPlace } from "@/lib/salle";
 import type { Billet as TBillet } from "@/lib/types";
 import s from "./Billet.module.css";
 
+/** Les navigateurs réservent le presse-papiers aux sites en HTTPS : sans lui, on passe par une sélection. */
+async function copierTexte(texte: string) {
+  if (navigator.clipboard) {
+    return navigator.clipboard.writeText(texte).then(() => true, () => false);
+  }
+  const champ = document.createElement("textarea");
+  champ.value = texte;
+  champ.style.position = "fixed";
+  champ.style.opacity = "0";
+  const bouton = document.activeElement as HTMLElement | null;
+  document.body.append(champ);
+  champ.select();
+  const copie = document.execCommand("copy");
+  champ.remove();
+  bouton?.focus();
+  return copie;
+}
+
 /** Le billet sort de la fente du guichet, puis s'incline sous la souris. */
 export function Billet({ billet: b }: { billet: TBillet }) {
   const annulee = b.statut === "ANNULEE";
@@ -21,7 +39,7 @@ export function Billet({ billet: b }: { billet: TBillet }) {
   const code = `${b.code.slice(0, 5)} ${b.code.slice(5)}`;
 
   async function copier() {
-    await navigator.clipboard.writeText(b.code);
+    if (!(await copierTexte(b.code))) return;
     setCopie(true);
     setTimeout(() => setCopie(false), 2000);
   }
