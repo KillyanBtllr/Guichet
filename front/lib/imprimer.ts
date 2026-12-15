@@ -1,4 +1,5 @@
-import { BLANC, composition, NOIR, PALETTES, ROUGE } from "./affiche";
+import { BLANC, NOIR, ROUGE } from "./affiche";
+import { photo } from "./photos";
 import type { Genre } from "./types";
 
 /** Ce qui est imprimé sur le billet géant posé sur la scène. */
@@ -54,8 +55,16 @@ function composer(ctx: CanvasRenderingContext2D, titre: string, largeur: number,
   return mieux;
 }
 
+/** Sans photo, le cadre reste noir : le billet s'imprime quand même. */
+async function charger(adresse: string) {
+  const image = new Image();
+  image.src = adresse;
+  return image.decode().then(() => image, () => null);
+}
+
 export async function imprimer(b: Imprime, format: Format) {
-  await Promise.all([
+  const [image] = await Promise.all([
+    charger(photo(b.slug, b.genre)),
     document.fonts.load(`900 100px ${AFFICHE}`, b.titre),
     document.fonts.load(`700 40px ${TEXTE}`, b.artiste),
   ]);
@@ -69,30 +78,16 @@ export async function imprimer(b: Imprime, format: Format) {
   ctx.fillStyle = BLANC;
   ctx.fillRect(0, 0, largeur, hauteur);
 
-  // L'affiche du spectacle, dans une marge blanche
-  const { fond, formes } = PALETTES[b.genre];
+  // La photo du spectacle, dans une marge blanche
   const bord = 30;
   const [imageL, imageH] = portrait ? [largeur - 2 * bord, 520] : [570, hauteur - 2 * bord];
-  ctx.save();
-  ctx.translate(bord, bord);
-  ctx.beginPath();
-  ctx.rect(0, 0, imageL, imageH);
-  ctx.clip();
-  ctx.fillStyle = fond;
-  ctx.fillRect(0, 0, imageL, imageH);
-  const echelle = Math.max(imageL / 300, imageH / 400);
-  ctx.translate((imageL - 300 * echelle) / 2, (imageH - 400 * echelle) / 2);
-  ctx.scale(echelle, echelle);
-  composition(b.genre, b.slug).forEach(({ d, rotation }, i) => {
-    ctx.save();
-    ctx.translate(150, 200);
-    ctx.rotate((rotation * Math.PI) / 180);
-    ctx.translate(-150, -200);
-    ctx.fillStyle = formes[i];
-    ctx.fill(new Path2D(d), "evenodd");
-    ctx.restore();
-  });
-  ctx.restore();
+  ctx.fillStyle = NOIR;
+  ctx.fillRect(bord, bord, imageL, imageH);
+  if (image) {
+    const echelle = Math.max(imageL / image.width, imageH / image.height);
+    const [l, h] = [imageL / echelle, imageH / echelle];
+    ctx.drawImage(image, (image.width - l) / 2, (image.height - h) / 2, l, h, bord, bord, imageL, imageH);
+  }
 
   // Le titre, aussi grand que possible
   ctx.fillStyle = NOIR;

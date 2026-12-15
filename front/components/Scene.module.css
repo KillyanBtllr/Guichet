@@ -66,7 +66,7 @@
   gap: 2px;
   padding: 18px 20px 24px 0;
   border: 0;
-  border-top: 2px solid #3d3d3d;
+  border-top: 2px solid var(--filet);
   background: none;
   text-align: left;
   cursor: pointer;

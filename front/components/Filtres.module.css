@@ -14,8 +14,8 @@
   font-weight: 700;
   text-decoration: none;
 }
-.genres a:hover { color: var(--rouge); }
-.genres a[aria-current] { color: var(--blanc); }
+.genres a:hover { text-decoration: underline; text-decoration-color: var(--rouge); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.genres a[aria-current] { text-decoration: none; }
 .genres a span { position: relative; }
 .genres a .actif { position: absolute; inset: 0; background: var(--rouge); }
 
@@ -23,14 +23,15 @@
 .recherche :is(select, input, button) {
   height: 46px;
   padding-inline: 14px;
-  border: 2px solid var(--noir);
+  border: 2px solid var(--filet);
   border-radius: 0;
-  background: var(--blanc);
+  background: var(--noir);
+  color-scheme: dark;
 }
 .recherche label + label, .recherche button { margin-left: -2px; }
-.recherche input::placeholder { color: var(--gris-sur-blanc); opacity: 1; }
-.recherche button { background: var(--noir); color: var(--blanc); font-weight: 700; cursor: pointer; }
-.recherche button:hover { background: var(--rouge); border-color: var(--rouge); }
+.recherche input::placeholder { color: var(--gris-sur-noir); opacity: 1; }
+.recherche button { border-color: var(--blanc); background: var(--blanc); color: var(--noir); font-weight: 700; cursor: pointer; }
+.recherche button:hover { background: var(--rouge); border-color: var(--rouge); color: var(--blanc); }
 .recherche :focus-visible { position: relative; z-index: 1; }
 .texte { flex: 1 1 150px; }
 .texte input { width: 100%; }

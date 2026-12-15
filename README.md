@@ -47,6 +47,9 @@ Pour arrêter : `docker compose down` (ajouter `-v` pour effacer aussi les bases
 | `front` | Site public | Next.js 16, React Three Fiber, Motion |
 | `terraform/*` | Déploiement, un projet par application | Terraform |
 
+Les photos des spectacles viennent d'[Unsplash](https://unsplash.com/license). Leur origine est notée dans
+`front/lib/photos.ts`.
+
 Comment une réservation se déroule :
 
 - Les places sont bloquées dès l'envoi du formulaire. PostgreSQL refuse de vendre deux fois la même place.

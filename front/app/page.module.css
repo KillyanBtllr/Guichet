@@ -3,7 +3,8 @@
 
 .programme {
   padding: clamp(48px, 8vw, 110px) var(--marge);
-  background: var(--blanc);
+  background: var(--noir);
+  color: var(--blanc);
 }
 .titre {
   font-family: var(--affiche);
@@ -30,4 +31,4 @@
   font-weight: 700;
   text-decoration: none;
 }
-.pages a:hover { color: var(--rouge); }
+.pages a:hover { border-color: currentColor; }

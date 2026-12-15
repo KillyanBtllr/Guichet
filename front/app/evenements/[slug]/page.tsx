@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Relief } from "@/components/Relief";
-import { lettrage, NOMS, PALETTES } from "@/lib/affiche";
+import { Photo } from "@/components/Photo";
+import { lettrage, NOMS } from "@/lib/affiche";
 import { evenement } from "@/lib/catalogue";
 import { dateEnParts, duree, prix } from "@/lib/format";
 import type { Seance } from "@/lib/types";
@@ -27,17 +27,16 @@ export default function PageEvenement({ params }: Props) {
 async function Fiche({ params }: Pick<Props, "params">) {
   const e = await evenement((await params).slug);
   if (!e) notFound();
-  const { fond, texte } = PALETTES[e.genre];
 
   return (
-    <article className="surBlanc">
-      <header className={s.entete} style={{ background: fond, color: texte }}>
+    <article className={s.fiche}>
+      <header className={s.entete}>
+        <div className={s.photo}><Photo slug={e.slug} genre={e.genre} prioritaire /></div>
         <div className={s.presentation}>
           <h1 className={s.titre} style={lettrage(e.titre)}>{e.titre}</h1>
           <p className={s.artiste}>{e.artiste}</p>
           <p className={s.accroche}>{e.accroche}</p>
         </div>
-        <Relief genre={e.genre} slug={e.slug} />
       </header>
 
       <div className={s.corps}>

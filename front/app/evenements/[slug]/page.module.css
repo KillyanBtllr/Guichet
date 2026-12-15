@@ -1,15 +1,25 @@
 .vide { min-height: 100svh; }
 
+.fiche { background: var(--noir); color: var(--blanc); }
+
 .entete {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-  gap: clamp(28px, 6vw, 100px);
-  align-items: center;
+  align-items: end;
   min-height: min(calc(100svh - var(--entete)), 760px);
-  padding: 48px clamp(32px, 8vw, 140px) 48px var(--marge);
-  overflow: clip;
+  padding: 48px var(--marge);
 }
-.presentation { container-type: inline-size; }
+/* La photo sort du noir vers la droite : le titre peut mordre dessus. */
+.photo {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: min(58%, 900px);
+  mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(#000 70%, transparent);
+  mask-composite: intersect;
+}
+.presentation { max-width: 900px; container-type: inline-size; }
 .titre {
   font-family: var(--affiche);
   font-size: min(var(--corps), 9.5rem);
@@ -26,7 +36,6 @@
   grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
   gap: 56px clamp(28px, 6vw, 100px);
   padding: clamp(48px, 6vw, 88px) var(--marge);
-  background: var(--blanc);
 }
 .corps h2 {
   margin-bottom: 20px;
@@ -44,9 +53,9 @@
   gap: 12px 20px;
   align-items: center;
   padding-block: 18px;
-  border-top: 2px solid var(--noir);
+  border-top: 2px solid var(--filet);
 }
-.ligne:last-child { border-bottom: 2px solid var(--noir); }
+.ligne:last-child { border-bottom: 2px solid var(--filet); }
 .date { display: grid; line-height: 1.1; }
 .date strong {
   font-family: var(--affiche);
@@ -60,12 +69,12 @@
 .heure::first-letter { text-transform: uppercase; }
 
 .propos p { max-width: 62ch; font-size: 1.1rem; line-height: 1.6; }
-.propos .genre { margin-top: 18px; color: var(--gris-sur-blanc); font-size: 1rem; }
+.propos .genre { margin-top: 18px; color: var(--gris-sur-noir); font-size: 1rem; }
 
 @media (max-width: 900px) {
-  .entete, .corps { grid-template-columns: minmax(0, 1fr); }
-  .entete { min-height: 0; padding-right: var(--marge); }
-  .entete > :last-child { width: min(64vw, 320px); margin: 8px auto 24px; }
+  .corps { grid-template-columns: minmax(0, 1fr); }
+  .entete { min-height: min(calc(100svh - var(--entete)), 640px); padding-bottom: 28px; }
+  .photo { width: 100%; mask-image: linear-gradient(#000 45%, rgb(0 0 0 / .25) 85%, transparent); }
 }
 @media (max-width: 560px) {
   .ligne { grid-template-columns: 84px 1fr; }

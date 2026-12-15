@@ -14,7 +14,7 @@ export default function Accueil({ searchParams }: PageProps<"/">) {
       <Suspense fallback={<div className={s.sceneVide} />}>
         <ALaUne />
       </Suspense>
-      <section id="programme" className={`${s.programme} surBlanc`}>
+      <section id="programme" className={s.programme}>
         <h2 className={s.titre}>Le programme</h2>
         <Suspense fallback={<div className={s.programmeVide} />}>
           <Programme searchParams={searchParams} />
