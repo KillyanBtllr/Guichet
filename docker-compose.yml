@@ -130,7 +130,7 @@ services:
     image: grafana/grafana:13.4.0
     profiles: [supervision]
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: local
+      GF_SECURITY_ADMIN_PASSWORD: admin
       GF_USERS_DEFAULT_LANGUAGE: fr-FR
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/tableaux/guichet.json
       GF_ANALYTICS_REPORTING_ENABLED: "false"

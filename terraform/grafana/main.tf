@@ -19,7 +19,7 @@ resource "kubernetes_secret_v1" "grafana" {
   data_wo = {
     GF_SECURITY_ADMIN_PASSWORD = var.mot_de_passe_admin
   }
-  data_wo_revision = 1
+  data_wo_revision = 2
 }
 
 # Où lire les données, et quels tableaux de bord afficher.

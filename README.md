@@ -40,7 +40,7 @@ Pour ajouter Prometheus (métriques), Loki et Alloy (logs), et Grafana (tableaux
 docker compose --profile supervision up -d
 ```
 
-Grafana est sur http://localhost:3001, avec le compte `admin` et le mot de passe `local`. Sa page d'accueil montre
+Grafana est sur http://localhost:3001, avec le compte `admin` et le mot de passe `admin`. Sa page d'accueil montre
 l'état des services, les visites, les réservations, les emails et les logs.
 
 ### Arrêter, mettre à jour
@@ -150,8 +150,6 @@ Les images viennent de GHCR, où GitHub les publie à chaque changement sur `mas
    `secrets.auto.tfvars` et y mettre des valeurs longues et aléatoires. La clé Stripe, facultative, va dans celui de
    `terraform/reservation`. Git ignore ces fichiers.
 
-   Pour Grafana, faire de même dans `terraform/grafana` : c'est le mot de passe du compte `admin`.
-
 2. Déployer, depuis `terraform/catalogue`, `terraform/notification`, `terraform/reservation`, puis
    `terraform/front` :
 
@@ -169,8 +167,11 @@ sert au retour de Stripe et aux liens des emails.
 ### Supervision
 
 Quatre projets de plus, facultatifs, à déployer de la même façon : `terraform/prometheus`, `terraform/loki`,
-`terraform/alloy`, puis `terraform/grafana`. Grafana est ensuite sur le port 30030 de chaque nœud. Prometheus et Loki n'ont pas de mot de passe :
-ils ne sont accessibles que dans le cluster.
+`terraform/alloy`, puis `terraform/grafana`. Prometheus et Loki n'ont pas de mot de passe : ils ne sont accessibles que
+dans le cluster.
+
+Grafana est ensuite sur le port 30030 de chaque nœud, avec le compte `admin` et le mot de passe `admin`. Si le cluster
+est exposé, en choisir un autre dans `terraform/grafana/secrets.auto.tfvars` avant le premier déploiement.
 
 - **Métriques** : Prometheus lit tout pod qui porte l'annotation `prometheus.io/scrape`, et la consommation de chaque
   conteneur auprès des nœuds.

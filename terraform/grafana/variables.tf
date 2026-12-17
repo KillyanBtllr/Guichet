@@ -49,11 +49,7 @@ variable "url_loki" {
 variable "mot_de_passe_admin" {
   description = "Mot de passe du compte « admin ». Il n'est lu qu'au premier démarrage : ensuite, il se change dans Grafana."
   type        = string
+  default     = "admin"
   sensitive   = true
   ephemeral   = true
-
-  validation {
-    condition     = length(var.mot_de_passe_admin) >= 12
-    error_message = "Le mot de passe doit faire au moins 12 caractères."
-  }
 }
