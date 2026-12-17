@@ -115,12 +115,14 @@ services:
     mem_limit: 320m
 
   # Apporte à Loki les logs des conteneurs, qu'il lit auprès de Docker.
-  collecteur:
+  alloy:
     image: grafana/alloy:v1.23.0
     profiles: [supervision]
     command: run /etc/alloy/config.alloy --storage.path=/var/lib/alloy/data --disable-reporting
+    environment:
+      LOKI_URL: http://loki:3100
     volumes:
-      - ./supervision/collecteur.alloy:/etc/alloy/config.alloy:ro
+      - ./supervision/config.alloy:/etc/alloy/config.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     mem_limit: 224m
 

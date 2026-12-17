@@ -1,39 +1,33 @@
-// Lit les logs des applications Guichet par l'API de Kubernetes et les envoie à Loki.
+// Lit les logs des conteneurs de Guichet par l'API de Docker et les envoie à Loki.
+// Même traitement que terraform/alloy/config.alloy : seule la recherche des conteneurs change.
 
-discovery.kubernetes "pods" {
-  role = "pod"
+discovery.docker "conteneurs" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=guichet"]
+  }
 }
 
 discovery.relabel "guichet" {
-  targets = discovery.kubernetes.pods.targets
+  targets = discovery.docker.conteneurs.targets
 
-  rule {
-    source_labels = ["__meta_kubernetes_namespace"]
-    regex         = "guichet-.+"
-    action        = "keep"
-  }
   // Les outils de supervision parlent beaucoup et noieraient le reste.
   rule {
-    source_labels = ["__meta_kubernetes_namespace"]
-    regex         = "guichet-(prometheus|loki|grafana)"
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "prometheus|loki|alloy|grafana"
     action        = "drop"
   }
+
   rule {
-    source_labels = ["__meta_kubernetes_pod_container_init"]
-    regex         = "true"
-    action        = "drop"
-  }
-  rule {
-    source_labels = ["__meta_kubernetes_pod_label_app"]
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
     target_label  = "application"
-  }
-  rule {
-    source_labels = ["__meta_kubernetes_pod_name"]
-    target_label  = "pod"
   }
 }
 
-loki.source.kubernetes "guichet" {
+loki.source.docker "guichet" {
+  host       = "unix:///var/run/docker.sock"
   targets    = discovery.relabel.guichet.output
   forward_to = [loki.process.guichet.receiver]
 }
@@ -66,6 +60,6 @@ loki.process "guichet" {
 
 loki.write "loki" {
   endpoint {
-    url = "http://loki:3100/loki/api/v1/push"
+    url = sys.env("LOKI_URL") + "/loki/api/v1/push"
   }
 }

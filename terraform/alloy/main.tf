@@ -1,15 +1,21 @@
-# Grafana Alloy : Loki ne va pas chercher les logs, c'est ce collecteur qui les lui apporte.
+# Loki ne va pas chercher les logs : c'est Grafana Alloy qui les lit et les lui apporte.
 
-resource "kubernetes_service_account_v1" "collecteur" {
+resource "kubernetes_namespace_v1" "alloy" {
   metadata {
-    name      = "collecteur"
-    namespace = kubernetes_namespace_v1.loki.metadata[0].name
+    name = "guichet-alloy"
   }
 }
 
-resource "kubernetes_cluster_role_v1" "collecteur" {
+resource "kubernetes_service_account_v1" "alloy" {
   metadata {
-    name = "guichet-collecteur"
+    name      = "alloy"
+    namespace = kubernetes_namespace_v1.alloy.metadata[0].name
+  }
+}
+
+resource "kubernetes_cluster_role_v1" "alloy" {
+  metadata {
+    name = "guichet-alloy"
   }
 
   rule {
@@ -19,38 +25,38 @@ resource "kubernetes_cluster_role_v1" "collecteur" {
   }
 }
 
-resource "kubernetes_cluster_role_binding_v1" "collecteur" {
+resource "kubernetes_cluster_role_binding_v1" "alloy" {
   metadata {
-    name = "guichet-collecteur"
+    name = "guichet-alloy"
   }
 
   role_ref {
     api_group = "rbac.authorization.k8s.io"
     kind      = "ClusterRole"
-    name      = kubernetes_cluster_role_v1.collecteur.metadata[0].name
+    name      = kubernetes_cluster_role_v1.alloy.metadata[0].name
   }
   subject {
     kind      = "ServiceAccount"
-    name      = kubernetes_service_account_v1.collecteur.metadata[0].name
-    namespace = kubernetes_namespace_v1.loki.metadata[0].name
+    name      = kubernetes_service_account_v1.alloy.metadata[0].name
+    namespace = kubernetes_namespace_v1.alloy.metadata[0].name
   }
 }
 
-resource "kubernetes_config_map_v1" "collecteur" {
+resource "kubernetes_config_map_v1" "alloy" {
   metadata {
-    name      = "collecteur"
-    namespace = kubernetes_namespace_v1.loki.metadata[0].name
+    name      = "alloy"
+    namespace = kubernetes_namespace_v1.alloy.metadata[0].name
   }
 
   data = {
-    "config.alloy" = file("${path.module}/collecteur.alloy")
+    "config.alloy" = file("${path.module}/config.alloy")
   }
 }
 
-resource "kubernetes_deployment_v1" "collecteur" {
+resource "kubernetes_deployment_v1" "alloy" {
   metadata {
-    name      = "collecteur"
-    namespace = kubernetes_namespace_v1.loki.metadata[0].name
+    name      = "alloy"
+    namespace = kubernetes_namespace_v1.alloy.metadata[0].name
   }
 
   spec {
@@ -62,23 +68,23 @@ resource "kubernetes_deployment_v1" "collecteur" {
 
     selector {
       match_labels = {
-        app = "collecteur"
+        app = "alloy"
       }
     }
 
     template {
       metadata {
         labels = {
-          app = "collecteur"
+          app = "alloy"
         }
         # Relance le pod quand la configuration change.
         annotations = {
-          "guichet/configuration" = sha256(file("${path.module}/collecteur.alloy"))
+          "guichet/configuration" = sha256(file("${path.module}/config.alloy"))
         }
       }
 
       spec {
-        service_account_name = kubernetes_service_account_v1.collecteur.metadata[0].name
+        service_account_name = kubernetes_service_account_v1.alloy.metadata[0].name
 
         security_context {
           run_as_non_root = true
@@ -99,6 +105,11 @@ resource "kubernetes_deployment_v1" "collecteur" {
             "--server.http.listen-addr=0.0.0.0:12345",
             "--disable-reporting",
           ]
+
+          env {
+            name  = "LOKI_URL"
+            value = var.url_loki
+          }
 
           port {
             container_port = 12345
@@ -141,7 +152,7 @@ resource "kubernetes_deployment_v1" "collecteur" {
         volume {
           name = "configuration"
           config_map {
-            name = kubernetes_config_map_v1.collecteur.metadata[0].name
+            name = kubernetes_config_map_v1.alloy.metadata[0].name
           }
         }
         # Si ce dossier se vide, les logs sont relus depuis le début : Loki écarte les lignes déjà reçues.
@@ -153,8 +164,5 @@ resource "kubernetes_deployment_v1" "collecteur" {
     }
   }
 
-  depends_on = [
-    kubernetes_cluster_role_binding_v1.collecteur,
-    kubernetes_stateful_set_v1.loki,
-  ]
+  depends_on = [kubernetes_cluster_role_binding_v1.alloy]
 }

@@ -34,7 +34,7 @@ Le même fichier permet d'indiquer un vrai serveur d'envoi d'emails.
 
 ### Surveiller (facultatif)
 
-Pour ajouter Prometheus (métriques), Loki (logs) et Grafana (tableaux de bord) :
+Pour ajouter Prometheus (métriques), Loki et Alloy (logs), et Grafana (tableaux de bord) :
 
 ```
 docker compose --profile supervision up -d
@@ -58,7 +58,7 @@ tourne). Pour passer à la dernière version :
 | `services/notification` | Mise en forme et envoi des emails | Python 3.14, FastAPI |
 | `front` | Site public | Next.js 16, React Three Fiber, Motion |
 | `terraform/*` | Déploiement, un projet par application | Terraform |
-| `supervision` | Réglages de Prometheus et du collecteur de logs pour Docker Compose | Prometheus, Loki, Grafana, Alloy |
+| `supervision` | Réglages de Prometheus et du collecteur de logs (Alloy) pour Docker Compose | Prometheus, Loki, Grafana, Alloy |
 
 Les photos des spectacles viennent d'[Unsplash](https://unsplash.com/license). Leur origine est notée dans
 `front/lib/photos.ts`.
@@ -168,14 +168,13 @@ sert au retour de Stripe et aux liens des emails.
 
 ### Supervision
 
-Trois projets de plus, facultatifs, à déployer de la même façon : `terraform/prometheus`, `terraform/loki`, puis
-`terraform/grafana`. Grafana est ensuite sur le port 30030 de chaque nœud. Prometheus et Loki n'ont pas de mot de passe :
+Quatre projets de plus, facultatifs, à déployer de la même façon : `terraform/prometheus`, `terraform/loki`,
+`terraform/alloy`, puis `terraform/grafana`. Grafana est ensuite sur le port 30030 de chaque nœud. Prometheus et Loki n'ont pas de mot de passe :
 ils ne sont accessibles que dans le cluster.
 
 - **Métriques** : Prometheus lit tout pod qui porte l'annotation `prometheus.io/scrape`, et la consommation de chaque
   conteneur auprès des nœuds.
-- **Logs** : un collecteur, Grafana Alloy, lit ceux des applications Guichet et les envoie à Loki. Il est déployé avec
-  Loki.
+- **Logs** : Alloy lit ceux des applications Guichet et les envoie à Loki.
 - **Tableaux de bord** : « Guichet » et « Cluster » sont dans `terraform/grafana/tableaux`. Ceux créés dans Grafana sont
   gardés sur le nœud.
 
