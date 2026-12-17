@@ -18,6 +18,9 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
             """)
     Optional<Notification> prochaine(Instant maintenant);
 
+    @Query("select count(n) from Notification n where n.envoyeeLe is null and n.essais > 0")
+    long enEchec();
+
     @Modifying
     @Query("delete from Notification n where n.reservationId = :reservation and n.envoyeeLe is null")
     void oublier(UUID reservation);

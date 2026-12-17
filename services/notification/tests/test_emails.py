@@ -1,7 +1,9 @@
 import smtplib
+from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 
 from notification import messagerie
 from notification.api import app
@@ -83,6 +85,18 @@ def test_messagerie_en_panne(monkeypatch):
 
     monkeypatch.setattr(messagerie, "envoyer", refuser)
     assert api.post("/api/v1/emails", json=demande()).status_code == 503
+
+
+def test_metriques(boite, monkeypatch):
+    def compte(resultat):
+        return REGISTRY.get_sample_value("guichet_emails_total", {"type": "RAPPEL", "resultat": resultat})
+
+    envoyes, echecs = compte("envoye"), compte("echec")
+    api.post("/api/v1/emails", json=demande("RAPPEL"))
+    monkeypatch.setattr(messagerie, "envoyer", Mock(side_effect=ConnectionRefusedError))
+    api.post("/api/v1/emails", json=demande("RAPPEL"))
+    assert (compte("envoye"), compte("echec")) == (envoyes + 1, echecs + 1)
+    assert 'guichet_emails_total{resultat="echec",type="RAPPEL"}' in api.get("/metrics").text
 
 
 def test_sante():

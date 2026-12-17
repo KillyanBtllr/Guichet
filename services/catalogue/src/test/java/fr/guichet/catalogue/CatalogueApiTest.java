@@ -1,6 +1,7 @@
 package fr.guichet.catalogue;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -9,12 +10,14 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -28,6 +31,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /** Toute la pile, sur un vrai PostgreSQL, avec le catalogue de démonstration. */
 @SpringBootTest(properties = "guichet.admin.cle-api=cle-de-test")
 @AutoConfigureMockMvc
+@AutoConfigureMetrics
 @ActiveProfiles("demo")
 @Testcontainers
 class CatalogueApiTest {
@@ -38,6 +42,14 @@ class CatalogueApiTest {
 
     @Autowired
     MockMvc api;
+
+    @Test
+    void metriquesPourPrometheus() throws Exception {
+        api.perform(get("/actuator/prometheus"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("jvm_memory_used_bytes")));
+        api.perform(get("/actuator/env")).andExpect(status().isNotFound());
+    }
 
     @Test
     void listeTrieeParDateSansBrouillon() throws Exception {

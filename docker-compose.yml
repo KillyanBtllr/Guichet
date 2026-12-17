@@ -88,6 +88,7 @@ services:
     environment:
       CATALOGUE_URL: http://catalogue:8080
       RESERVATION_URL: http://reservation:8080
+      METRIQUES_PORT: 9464
     ports:
       - 127.0.0.1:3000:3000
     depends_on:
@@ -95,6 +96,55 @@ services:
       - reservation
     mem_limit: 384m
 
+  # Supervision, facultative : docker compose --profile supervision up -d
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [supervision]
+    volumes:
+      - ./supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    mem_limit: 256m
+
+  loki:
+    image: grafana/loki:3.7.11
+    profiles: [supervision]
+    command: -config.file=/etc/loki/loki.yml
+    volumes:
+      - ./terraform/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki:/loki
+    mem_limit: 320m
+
+  # Apporte à Loki les logs des conteneurs, qu'il lit auprès de Docker.
+  collecteur:
+    image: grafana/alloy:v1.23.0
+    profiles: [supervision]
+    command: run /etc/alloy/config.alloy --storage.path=/var/lib/alloy/data --disable-reporting
+    volumes:
+      - ./supervision/collecteur.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 224m
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    profiles: [supervision]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: local
+      GF_USERS_DEFAULT_LANGUAGE: fr-FR
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/tableaux/guichet.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      PROMETHEUS_URL: http://prometheus:9090
+      LOKI_URL: http://loki:3100
+    ports:
+      - 127.0.0.1:3001:3000
+    volumes:
+      - ./terraform/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./terraform/grafana/tableaux/guichet.json:/etc/tableaux/guichet.json:ro
+      - grafana:/var/lib/grafana
+    mem_limit: 384m
+
 volumes:
   catalogue-db:
   reservation-db:
+  prometheus:
+  loki:
+  grafana:

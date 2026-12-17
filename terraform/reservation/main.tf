@@ -58,6 +58,10 @@ resource "kubernetes_deployment_v1" "reservation" {
         # Relance le pod quand les secrets changent.
         annotations = {
           "guichet/revision-secrets" = tostring(var.revision_secrets)
+          # Prometheus lit les métriques de chaque pod qui porte ces annotations.
+          "prometheus.io/scrape" = "true"
+          "prometheus.io/port"   = "8080"
+          "prometheus.io/path"   = "/actuator/prometheus"
         }
       }
 

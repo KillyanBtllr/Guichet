@@ -17,6 +17,16 @@ guichet:
     cle-api: ${ADMIN_API_KEY:}
 
 management:
+  endpoints:
+    web:
+      exposure:
+        # Métriques lues par Prometheus, sur /actuator/prometheus.
+        include: health,prometheus
+  metrics:
+    distribution:
+      slo:
+        # Paliers pour calculer les temps de réponse (p95…) dans Grafana.
+        http.server.requests: 25ms,50ms,100ms,250ms,500ms,1s,2500ms,5s,10s
   endpoint:
     health:
       probes:

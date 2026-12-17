@@ -1,0 +1,65 @@
+// Lit les logs des conteneurs de Guichet par l'API de Docker et les envoie à Loki.
+// Même traitement que terraform/loki/collecteur.alloy : seule la recherche des conteneurs change.
+
+discovery.docker "conteneurs" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=guichet"]
+  }
+}
+
+discovery.relabel "guichet" {
+  targets = discovery.docker.conteneurs.targets
+
+  // Les outils de supervision parlent beaucoup et noieraient le reste.
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "prometheus|loki|collecteur|grafana"
+    action        = "drop"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "application"
+  }
+}
+
+loki.source.docker "guichet" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.guichet.output
+  forward_to = [loki.process.guichet.receiver]
+}
+
+loki.process "guichet" {
+  // Une erreur Java ou Node tient sur plusieurs lignes : elles sont regroupées en un seul message.
+  stage.match {
+    selector = "{application=~\"catalogue|reservation\"}"
+    stage.multiline {
+      firstline = "^\\d{4}-\\d{2}-\\d{2}T"
+    }
+  }
+  stage.match {
+    selector = "{application=\"front\"}"
+    stage.multiline {
+      firstline = "^[^\\s}]"
+    }
+  }
+
+  // Le niveau en tête de ligne. Sans lui, Loki le devine d'après les mots du message et se trompe parfois.
+  stage.regex {
+    expression = "^(?:\\S+\\s+)?(?P<level>DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL|FATAL)[:\\s]"
+  }
+  stage.structured_metadata {
+    values = { level = "" }
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

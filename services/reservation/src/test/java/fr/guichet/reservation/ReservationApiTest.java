@@ -43,6 +43,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -60,6 +61,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** Toute la pile sur un vrai PostgreSQL. Seuls les services extérieurs sont simulés. */
 @SpringBootTest(properties = "guichet.taches-de-fond=false")
 @AutoConfigureMockMvc
+@AutoConfigureMetrics
 @Testcontainers
 class ReservationApiTest {
 
@@ -102,6 +104,19 @@ class ReservationApiTest {
     void preparer() {
         jdbc.sql("delete from reservation").update();
         seance = seance("PUBLIE", Instant.now().plus(Duration.ofDays(3)));
+    }
+
+    @Test
+    void metriquesPourPrometheus() throws Exception {
+        doThrow(new ResourceAccessException("en panne")).when(messagerie).envoyer(any());
+        reserver(place(5, 1)).andExpect(status().isCreated());
+        envoi.envoyer();
+        api.perform(get("/actuator/prometheus"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("guichet_reservations{statut=\"CONFIRMEE\"} 1.0")))
+                .andExpect(content().string(containsString("guichet_reservations{statut=\"ANNULEE\"} 0.0")))
+                .andExpect(content().string(containsString("guichet_emails_en_echec 1.0")));
+        api.perform(get("/actuator/env")).andExpect(status().isNotFound());
     }
 
     @Test

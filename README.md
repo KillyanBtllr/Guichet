@@ -32,9 +32,21 @@ Sans réglage, les places sont réservées tout de suite et se règlent sur plac
 La carte de test est `4242 4242 4242 4242`, avec une date future et un code au choix. Aucun argent ne circule.
 Le même fichier permet d'indiquer un vrai serveur d'envoi d'emails.
 
+### Surveiller (facultatif)
+
+Pour ajouter Prometheus (métriques), Loki (logs) et Grafana (tableaux de bord) :
+
+```
+docker compose --profile supervision up -d
+```
+
+Grafana est sur http://localhost:3001, avec le compte `admin` et le mot de passe `local`. Sa page d'accueil montre
+l'état des services, les visites, les réservations, les emails et les logs.
+
 ### Arrêter, mettre à jour
 
-Pour arrêter : `docker compose down` (ajouter `-v` pour effacer aussi les bases). Pour passer à la dernière version :
+Pour arrêter : `docker compose down` (ajouter `-v` pour effacer aussi les bases, et `--profile supervision` si Grafana
+tourne). Pour passer à la dernière version :
 `git pull`, `docker compose pull`, puis `docker compose up -d`.
 
 ## Contenu
@@ -46,6 +58,7 @@ Pour arrêter : `docker compose down` (ajouter `-v` pour effacer aussi les bases
 | `services/notification` | Mise en forme et envoi des emails | Python 3.14, FastAPI |
 | `front` | Site public | Next.js 16, React Three Fiber, Motion |
 | `terraform/*` | Déploiement, un projet par application | Terraform |
+| `supervision` | Réglages de Prometheus et du collecteur de logs pour Docker Compose | Prometheus, Loki, Grafana, Alloy |
 
 Les photos des spectacles viennent d'[Unsplash](https://unsplash.com/license). Leur origine est notée dans
 `front/lib/photos.ts`.
@@ -137,6 +150,8 @@ Les images viennent de GHCR, où GitHub les publie à chaque changement sur `mas
    `secrets.auto.tfvars` et y mettre des valeurs longues et aléatoires. La clé Stripe, facultative, va dans celui de
    `terraform/reservation`. Git ignore ces fichiers.
 
+   Pour Grafana, faire de même dans `terraform/grafana` : c'est le mot de passe du compte `admin`.
+
 2. Déployer, depuis `terraform/catalogue`, `terraform/notification`, `terraform/reservation`, puis
    `terraform/front` :
 
@@ -151,12 +166,28 @@ vrais emails à la place, indiquer un serveur dans `terraform/notification/secre
 Si l'adresse du site n'est pas `http://192.168.245.11:30080`, changer `url_site` dans `terraform/reservation` : elle
 sert au retour de Stripe et aux liens des emails.
 
+### Supervision
+
+Trois projets de plus, facultatifs, à déployer de la même façon : `terraform/prometheus`, `terraform/loki`, puis
+`terraform/grafana`. Grafana est ensuite sur le port 30030 de chaque nœud. Prometheus et Loki n'ont pas de mot de passe :
+ils ne sont accessibles que dans le cluster.
+
+- **Métriques** : Prometheus lit tout pod qui porte l'annotation `prometheus.io/scrape`, et la consommation de chaque
+  conteneur auprès des nœuds.
+- **Logs** : un collecteur, Grafana Alloy, lit ceux des applications Guichet et les envoie à Loki. Il est déployé avec
+  Loki.
+- **Tableaux de bord** : « Guichet » et « Cluster » sont dans `terraform/grafana/tableaux`. Ceux créés dans Grafana sont
+  gardés sur le nœud.
+
+Métriques et logs sont conservés 15 jours. L'ensemble demande environ 600 Mo de mémoire.
+
+### Mettre à jour, supprimer
+
 Pour passer à la dernière version publiée, relancer `terraform apply`. Pour revenir à une ancienne, indiquer
 l'identifiant complet de son commit : `terraform apply -var version_image=…`.
 
 Après un changement dans un `secrets.auto.tfvars`, augmenter `revision_secrets` dans le `variables.tf` du projet, sinon
 Terraform ne le voit pas.
 
-`terraform destroy` supprime l'application, mais laisse les données de PostgreSQL sur le nœud, dans
-`/var/lib/guichet/catalogue` ou `/var/lib/guichet/reservation`. Un nouveau déploiement les retrouve si le mot de passe
-n'a pas changé.
+`terraform destroy` supprime l'application, mais laisse ses données sur le nœud, dans `/var/lib/guichet/`. Un nouveau
+déploiement les retrouve. Pour PostgreSQL, il faut garder le même mot de passe.

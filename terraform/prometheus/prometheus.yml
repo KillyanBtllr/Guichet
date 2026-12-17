@@ -1,0 +1,48 @@
+global:
+  scrape_interval: 30s
+
+scrape_configs:
+  # Les pods se déclarent eux-mêmes avec l'annotation « prometheus.io/scrape » : rien à changer ici
+  # quand une application s'ajoute.
+  - job_name: applications
+    kubernetes_sd_configs:
+      - role: pod
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+        action: keep
+        regex: "true"
+      - source_labels: [__meta_kubernetes_pod_phase]
+        action: drop
+        regex: Succeeded|Failed
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+        action: replace
+        regex: (.+)
+        target_label: __metrics_path__
+      - source_labels: [__meta_kubernetes_pod_ip, __meta_kubernetes_pod_annotation_prometheus_io_port]
+        regex: (.+);(\d+)
+        replacement: $1:$2
+        target_label: __address__
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        target_label: application
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+
+  # Mémoire et processeur de chaque conteneur, mesurés par Kubernetes sur chaque nœud.
+  - job_name: noeuds
+    scheme: https
+    metrics_path: /metrics/cadvisor
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    # kubeadm donne aux nœuds des certificats qu'ils signent eux-mêmes.
+    tls_config:
+      insecure_skip_verify: true
+    kubernetes_sd_configs:
+      - role: node
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_node_name]
+        target_label: noeud
+    # Le reste ne sert à aucun tableau de bord et prendrait beaucoup de place.
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        action: keep
+        regex: container_cpu_usage_seconds_total|container_memory_working_set_bytes|container_start_time_seconds|container_spec_memory_limit_bytes|container_fs_(usage|limit)_bytes|machine_(memory_bytes|cpu_cores)

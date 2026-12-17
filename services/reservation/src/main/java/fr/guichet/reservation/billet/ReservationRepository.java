@@ -22,6 +22,8 @@ interface ReservationRepository extends JpaRepository<Reservation, UUID> {
     @Query("select r from Reservation r where r.statut = fr.guichet.reservation.billet.Statut.EN_ATTENTE")
     List<Reservation> enAttente();
 
+    long countByStatut(Statut statut);
+
     @Query("""
             select new fr.guichet.reservation.billet.Position(p.rang, p.numero) from Place p
             where p.seanceId = :seance and p.active order by p.rang, p.numero

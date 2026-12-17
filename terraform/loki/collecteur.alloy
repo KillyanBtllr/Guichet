@@ -1,0 +1,71 @@
+// Lit les logs des applications Guichet par l'API de Kubernetes et les envoie à Loki.
+
+discovery.kubernetes "pods" {
+  role = "pod"
+}
+
+discovery.relabel "guichet" {
+  targets = discovery.kubernetes.pods.targets
+
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    regex         = "guichet-.+"
+    action        = "keep"
+  }
+  // Les outils de supervision parlent beaucoup et noieraient le reste.
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    regex         = "guichet-(prometheus|loki|grafana)"
+    action        = "drop"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_init"]
+    regex         = "true"
+    action        = "drop"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app"]
+    target_label  = "application"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "pod"
+  }
+}
+
+loki.source.kubernetes "guichet" {
+  targets    = discovery.relabel.guichet.output
+  forward_to = [loki.process.guichet.receiver]
+}
+
+loki.process "guichet" {
+  // Une erreur Java ou Node tient sur plusieurs lignes : elles sont regroupées en un seul message.
+  stage.match {
+    selector = "{application=~\"catalogue|reservation\"}"
+    stage.multiline {
+      firstline = "^\\d{4}-\\d{2}-\\d{2}T"
+    }
+  }
+  stage.match {
+    selector = "{application=\"front\"}"
+    stage.multiline {
+      firstline = "^[^\\s}]"
+    }
+  }
+
+  // Le niveau en tête de ligne. Sans lui, Loki le devine d'après les mots du message et se trompe parfois.
+  stage.regex {
+    expression = "^(?:\\S+\\s+)?(?P<level>DEBUG|INFO|WARN|WARNING|ERROR|CRITICAL|FATAL)[:\\s]"
+  }
+  stage.structured_metadata {
+    values = { level = "" }
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

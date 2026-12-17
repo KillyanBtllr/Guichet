@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: java
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [catalogue:8080]
+        labels: { application: catalogue }
+      - targets: [reservation:8080]
+        labels: { application: reservation }
+  - job_name: autres
+    static_configs:
+      - targets: [notification:8080]
+        labels: { application: notification }
+      - targets: [front:9464]
+        labels: { application: front }

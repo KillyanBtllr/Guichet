@@ -43,6 +43,12 @@ resource "kubernetes_deployment_v1" "front" {
         labels = {
           app = "front"
         }
+        annotations = {
+          # Prometheus lit les métriques de chaque pod qui porte ces annotations.
+          "prometheus.io/scrape" = "true"
+          "prometheus.io/port"   = "9464"
+          "prometheus.io/path"   = "/metrics"
+        }
       }
 
       spec {
@@ -78,9 +84,17 @@ resource "kubernetes_deployment_v1" "front" {
             name  = "RESERVATION_URL"
             value = var.url_reservation
           }
+          # Port à part, absent du service : les métriques ne sont pas publiques.
+          env {
+            name  = "METRIQUES_PORT"
+            value = "9464"
+          }
 
           port {
             container_port = 3000
+          }
+          port {
+            container_port = 9464
           }
 
           readiness_probe {
