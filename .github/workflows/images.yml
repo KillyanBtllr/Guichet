@@ -7,6 +7,7 @@ on:
     paths:
       - services/**
       - front/**
+      - tableau/**
       - .github/workflows/images.yml
   workflow_dispatch:
 
@@ -34,6 +35,8 @@ jobs:
             dossier: services/notification
           - application: front
             dossier: front
+          - application: tableau
+            dossier: tableau
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-qemu-action@v4

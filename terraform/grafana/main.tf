@@ -1,7 +1,5 @@
 locals {
-  sources  = file("${path.module}/provisioning/datasources/sources.yml")
-  tableaux = { for f in fileset("${path.module}/tableaux", "*.json") : f => file("${path.module}/tableaux/${f}") }
-  liste    = file("${path.module}/provisioning/dashboards/tableaux.yml")
+  sources = file("${path.module}/provisioning/datasources/sources.yml")
 }
 
 resource "kubernetes_namespace_v1" "grafana" {
@@ -22,7 +20,8 @@ resource "kubernetes_secret_v1" "grafana" {
   data_wo_revision = 2
 }
 
-# Où lire les données, et quels tableaux de bord afficher.
+# Seulement les sources de données : les tableaux de bord sont dans le tableau de bord personnalisé
+# (projet tableau). Grafana reste disponible pour Explorer, les alertes et les réglages.
 resource "kubernetes_config_map_v1" "provisioning" {
   metadata {
     name      = "provisioning"
@@ -30,18 +29,8 @@ resource "kubernetes_config_map_v1" "provisioning" {
   }
 
   data = {
-    "sources.yml"  = local.sources
-    "tableaux.yml" = local.liste
+    "sources.yml" = local.sources
   }
-}
-
-resource "kubernetes_config_map_v1" "tableaux" {
-  metadata {
-    name      = "tableaux"
-    namespace = kubernetes_namespace_v1.grafana.metadata[0].name
-  }
-
-  data = local.tableaux
 }
 
 resource "kubernetes_service_v1" "grafana" {
@@ -84,9 +73,9 @@ resource "kubernetes_stateful_set_v1" "grafana" {
         labels = {
           app = "grafana"
         }
-        # Relance le pod quand une source ou un tableau de bord change.
+        # Relance le pod quand une source change.
         annotations = {
-          "guichet/configuration" = sha256(jsonencode([local.sources, local.liste, local.tableaux]))
+          "guichet/configuration" = sha256(local.sources)
         }
       }
 
@@ -141,10 +130,6 @@ resource "kubernetes_stateful_set_v1" "grafana" {
           env {
             name  = "GF_USERS_DEFAULT_LANGUAGE"
             value = "fr-FR"
-          }
-          env {
-            name  = "GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH"
-            value = "/etc/tableaux/guichet.json"
           }
           env {
             name  = "GF_ANALYTICS_REPORTING_ENABLED"
@@ -209,27 +194,12 @@ resource "kubernetes_stateful_set_v1" "grafana" {
             mount_path = "/etc/grafana/provisioning/datasources/sources.yml"
             sub_path   = "sources.yml"
           }
-          volume_mount {
-            name       = "provisioning"
-            mount_path = "/etc/grafana/provisioning/dashboards/tableaux.yml"
-            sub_path   = "tableaux.yml"
-          }
-          volume_mount {
-            name       = "tableaux"
-            mount_path = "/etc/tableaux"
-          }
         }
 
         volume {
           name = "provisioning"
           config_map {
             name = kubernetes_config_map_v1.provisioning.metadata[0].name
-          }
-        }
-        volume {
-          name = "tableaux"
-          config_map {
-            name = kubernetes_config_map_v1.tableaux.metadata[0].name
           }
         }
         volume {

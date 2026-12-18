@@ -5,7 +5,7 @@ variable "kubeconfig" {
 }
 
 variable "noeud_donnees" {
-  description = "Nœud qui garde les comptes et les tableaux de bord créés dans Grafana."
+  description = "Nœud qui garde les comptes et les réglages de Grafana."
   type        = string
   default     = "worker2"
 }

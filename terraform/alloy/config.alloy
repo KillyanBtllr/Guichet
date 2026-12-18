@@ -15,7 +15,7 @@ discovery.relabel "guichet" {
   // Les outils de supervision parlent beaucoup et noieraient le reste.
   rule {
     source_labels = ["__meta_kubernetes_namespace"]
-    regex         = "guichet-(prometheus|loki|alloy|grafana)"
+    regex         = "guichet-(prometheus|loki|alloy|tableau|grafana)"
     action        = "drop"
   }
   rule {

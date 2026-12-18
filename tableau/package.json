@@ -1,0 +1,10 @@
+{
+  "name": "guichet-tableau",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tableau de bord de supervision de Guichet (Prometheus, Loki, Kubernetes)",
+  "scripts": {
+    "start": "node serveur.mjs"
+  }
+}

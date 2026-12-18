@@ -1,5 +1,10 @@
 global:
   scrape_interval: 15s
+  # Rythme des règles SLO (guichet:service_en_marche, guichet:plateforme_en_marche).
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/regles.yml
 
 scrape_configs:
   - job_name: java

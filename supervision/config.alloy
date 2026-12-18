@@ -16,7 +16,7 @@ discovery.relabel "guichet" {
   // Les outils de supervision parlent beaucoup et noieraient le reste.
   rule {
     source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
-    regex         = "prometheus|loki|alloy|grafana"
+    regex         = "prometheus|loki|alloy|tableau|grafana"
     action        = "drop"
   }
 

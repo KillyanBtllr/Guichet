@@ -15,7 +15,7 @@ resource "kubernetes_config_map_v1" "loki" {
   }
 }
 
-# Accessible seulement dans le cluster : Loki n'a pas de mot de passe, c'est Grafana qui l'interroge.
+# Accessible seulement dans le cluster : Loki n'a pas de mot de passe, c'est le tableau de bord qui l'interroge.
 resource "kubernetes_service_v1" "loki" {
   metadata {
     name      = "loki"

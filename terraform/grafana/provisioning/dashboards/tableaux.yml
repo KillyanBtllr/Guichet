@@ -1,8 +1,0 @@
-apiVersion: 1
-
-# Ces tableaux de bord sont dans Git. Pour les modifier depuis Grafana, en enregistrer une copie.
-providers:
-  - name: guichet
-    folder: Guichet
-    options:
-      path: /etc/tableaux

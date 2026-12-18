@@ -100,8 +100,13 @@ services:
   prometheus:
     image: prom/prometheus:v3.17.0
     profiles: [supervision]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=35d
+      - --storage.tsdb.retention.size=2GB
     volumes:
       - ./supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./supervision/regles.yml:/etc/prometheus/regles.yml:ro
       - prometheus:/prometheus
     mem_limit: 256m
 
@@ -126,13 +131,33 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     mem_limit: 224m
 
+  # Tableau de bord personnalisé : lit Prometheus, Loki et Docker (SLO, CPU, RAM, pods, logs).
+  tableau:
+    build: tableau
+    image: ghcr.io/killyanbtllr/guichet-tableau:latest
+    profiles: [supervision]
+    # Le socket Docker appartient à root : nécessaire pour lire les conteneurs en local.
+    user: "0:0"
+    environment:
+      PROMETHEUS_URL: http://prometheus:9090
+      LOKI_URL: http://loki:3100
+    ports:
+      - 127.0.0.1:3002:3000
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - prometheus
+      - loki
+    mem_limit: 192m
+
+  # Grafana reste pour Explorer, les alertes et les sources de données.
+  # Ses tableaux de bord ne sont plus provisionnés : ils sont dans le tableau de bord personnalisé.
   grafana:
     image: grafana/grafana:13.4.0
     profiles: [supervision]
     environment:
       GF_SECURITY_ADMIN_PASSWORD: admin
       GF_USERS_DEFAULT_LANGUAGE: fr-FR
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/tableaux/guichet.json
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       PROMETHEUS_URL: http://prometheus:9090
       LOKI_URL: http://loki:3100
@@ -140,7 +165,6 @@ services:
       - 127.0.0.1:3001:3000
     volumes:
       - ./terraform/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./terraform/grafana/tableaux/guichet.json:/etc/tableaux/guichet.json:ro
       - grafana:/var/lib/grafana
     mem_limit: 384m
 

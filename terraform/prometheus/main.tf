@@ -12,10 +12,11 @@ resource "kubernetes_config_map_v1" "prometheus" {
 
   data = {
     "prometheus.yml" = file("${path.module}/prometheus.yml")
+    "regles.yml"     = file("${path.module}/regles.yml")
   }
 }
 
-# Accessible seulement dans le cluster : Prometheus n'a pas de mot de passe, c'est Grafana qui l'interroge.
+# Accessible seulement dans le cluster : Prometheus n'a pas de mot de passe, c'est le tableau de bord qui l'interroge.
 resource "kubernetes_service_v1" "prometheus" {
   metadata {
     name      = "prometheus"
@@ -56,7 +57,7 @@ resource "kubernetes_stateful_set_v1" "prometheus" {
         }
         # Relance le pod quand la configuration change.
         annotations = {
-          "guichet/configuration" = sha256(file("${path.module}/prometheus.yml"))
+          "guichet/configuration" = sha256(join("", [file("${path.module}/prometheus.yml"), file("${path.module}/regles.yml")]))
         }
       }
 
@@ -100,7 +101,8 @@ resource "kubernetes_stateful_set_v1" "prometheus" {
           args = [
             "--config.file=/etc/prometheus/prometheus.yml",
             "--storage.tsdb.path=/prometheus",
-            "--storage.tsdb.retention.time=15d",
+            # 35 jours : le SLO porte sur 30 jours glissants.
+            "--storage.tsdb.retention.time=35d",
             "--storage.tsdb.retention.size=2GB",
           ]
 

@@ -1,0 +1,15 @@
+# Règles d'enregistrement pour mesurer le SLO de disponibilité (99,9 % sur 30 jours).
+# Une valeur toutes les 30 secondes (evaluation_interval) : 1 = disponible, 0 = arrêté.
+
+groups:
+  - name: slo-guichet
+    interval: 30s
+    rules:
+      # 1 si le service répond à Prometheus (au moins un pod en marche), 0 sinon.
+      - record: guichet:service_en_marche
+        expr: max by (application) (up{application=~".+"})
+
+      # 1 si tous les services répondent au même instant, 0 dès qu'un seul est arrêté.
+      # C'est la disponibilité globale de la plateforme.
+      - record: guichet:plateforme_en_marche
+        expr: min without (application) (max by (application) (up{application=~".+"}))

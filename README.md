@@ -34,19 +34,21 @@ Le même fichier permet d'indiquer un vrai serveur d'envoi d'emails.
 
 ### Surveiller (facultatif)
 
-Pour ajouter Prometheus (métriques), Loki et Alloy (logs), et Grafana (tableaux de bord) :
+Pour ajouter Prometheus (métriques), Loki et Alloy (logs), le tableau de bord personnalisé et Grafana :
 
 ```
 docker compose --profile supervision up -d
 ```
 
-Grafana est sur http://localhost:3001, avec le compte `admin` et le mot de passe `admin`. Sa page d'accueil montre
-l'état des services, les visites, les réservations, les emails et les logs.
+Le tableau de bord est sur http://localhost:3002, sans mot de passe : SLO/SLA, services, CPU/RAM, pods et logs.
+Grafana reste sur http://localhost:3001, avec le compte `admin` et le mot de passe `admin`, pour Explorer, les alertes
+et les sources de données. Ses tableaux de bord ne sont plus provisionnés : ils sont remplacés par le tableau de bord
+personnalisé.
 
 ### Arrêter, mettre à jour
 
-Pour arrêter : `docker compose down` (ajouter `-v` pour effacer aussi les bases, et `--profile supervision` si Grafana
-tourne). Pour passer à la dernière version :
+Pour arrêter : `docker compose down` (ajouter `-v` pour effacer aussi les bases, et `--profile supervision` si la
+supervision tourne). Pour passer à la dernière version :
 `git pull`, `docker compose pull`, puis `docker compose up -d`.
 
 ## Contenu
@@ -58,7 +60,8 @@ tourne). Pour passer à la dernière version :
 | `services/notification` | Mise en forme et envoi des emails | Python 3.14, FastAPI |
 | `front` | Site public | Next.js 16, React Three Fiber, Motion |
 | `terraform/*` | Déploiement, un projet par application | Terraform |
-| `supervision` | Réglages de Prometheus et du collecteur de logs (Alloy) pour Docker Compose | Prometheus, Loki, Grafana, Alloy |
+| `supervision` | Réglages de Prometheus, des règles SLO et du collecteur de logs (Alloy) pour Docker Compose | Prometheus, Loki, Alloy |
+| `tableau` | Tableau de bord personnalisé : SLO/SLA, services, CPU/RAM, pods, logs | Node.js 24, sans dépendance |
 
 Les photos des spectacles viennent d'[Unsplash](https://unsplash.com/license). Leur origine est notée dans
 `front/lib/photos.ts`.
@@ -166,20 +169,39 @@ sert au retour de Stripe et aux liens des emails.
 
 ### Supervision
 
-Quatre projets de plus, facultatifs, à déployer de la même façon : `terraform/prometheus`, `terraform/loki`,
-`terraform/alloy`, puis `terraform/grafana`. Prometheus et Loki n'ont pas de mot de passe : ils ne sont accessibles que
-dans le cluster.
+Cinq projets de plus, facultatifs, à déployer de la même façon : `terraform/prometheus`, `terraform/loki`,
+`terraform/alloy`, `terraform/grafana`, puis `terraform/tableau`. Prometheus et Loki n'ont pas de mot de passe : ils ne
+sont accessibles que dans le cluster.
 
-Grafana est ensuite sur le port 30030 de chaque nœud, avec le compte `admin` et le mot de passe `admin`. Si le cluster
-est exposé, en choisir un autre dans `terraform/grafana/secrets.auto.tfvars` avant le premier déploiement.
-
-- **Métriques** : Prometheus lit tout pod qui porte l'annotation `prometheus.io/scrape`, et la consommation de chaque
-  conteneur auprès des nœuds.
+- **Métriques** : Prometheus lit tout pod qui porte l'annotation `prometheus.io/scrape`, la consommation de chaque
+  conteneur auprès des nœuds, et évalue les règles SLO de `regles.yml`.
 - **Logs** : Alloy lit ceux des applications Guichet et les envoie à Loki.
-- **Tableaux de bord** : « Guichet » et « Cluster » sont dans `terraform/grafana/tableaux`. Ceux créés dans Grafana sont
-  gardés sur le nœud.
+- **Tableau de bord personnalisé** : sur le port 30031 de chaque nœud, sans mot de passe. Il remplace les tableaux de
+  bord de Grafana : SLO/SLA/SLI, services, CPU/RAM/disque des serveurs, pods et logs. Son code vient du dossier
+  `tableau/` : `terraform apply` applique directement les modifications, sans image à publier.
+- **Grafana** : reste sur le port 30030 de chaque nœud, avec le compte `admin` et le mot de passe `admin`, pour
+  Explorer, les alertes et les sources de données. Ses tableaux de bord ne sont plus provisionnés. Si le cluster est
+  exposé, changer le mot de passe dans `terraform/grafana/secrets.auto.tfvars` avant le premier déploiement.
 
-Métriques et logs sont conservés 15 jours. L'ensemble demande environ 600 Mo de mémoire.
+### SLO, SLA et SLI
+
+Objectif : **99,9 % de disponibilité** par service et pour la plateforme, sur **30 jours glissants**.
+
+- **SLI** : Prometheus interroge chaque service toutes les 30 s (`up`). La règle d'enregistrement
+  `guichet:service_en_marche` vaut 1 si le service répond (au moins un pod), 0 sinon. La règle
+  `guichet:plateforme_en_marche` vaut 1 si tous les services répondent en même temps. Le SLI est la moyenne de ces
+  valeurs sur la fenêtre.
+- **SLO** : 99,9 % sur 30 jours glissants, par service et pour la plateforme.
+- **Budget d'erreur** : 0,1 % de 30 jours = 43 min 12 s de coupure autorisée (44 min 38 s sur un mois de 31 jours).
+  Le tableau de bord montre le budget consommé, restant, et le burn rate (1 h, 6 h, 24 h).
+- **SLA** : engagement de 99,9 % ; il est « respecté » tant que le SLI 30 jours reste au-dessus de 99,9 %.
+
+La section « SLO, SLA et SLI » du tableau de bord affiche tout cela. Les valeurs brutes sont disponibles en JSON sur
+`http://<nœud>:30031/api/slo`, et les règles Prometheus sont dans `terraform/prometheus/regles.yml`.
+
+La mesure se fait pendant que Prometheus tourne : une période sans données (cluster éteint) n'est pas comptée.
+Métriques conservées 35 jours (pour la fenêtre SLO de 30 jours), logs 15 jours. L'ensemble de la supervision demande
+environ 600 Mo de mémoire.
 
 ### Mettre à jour, supprimer
 
