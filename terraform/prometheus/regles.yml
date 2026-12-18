@@ -6,10 +6,15 @@ groups:
     interval: 30s
     rules:
       # 1 si le service répond à Prometheus (au moins un pod en marche), 0 sinon.
+      # Un service sans aucun pod (mis à 0 exemplaire, supprimé) n'a plus de série « up » : la seconde
+      # moitié lui donne 0 tant qu'il a répondu au moins une fois pendant les 35 jours conservés.
       - record: guichet:service_en_marche
-        expr: max by (application) (up{application=~".+"})
+        expr: |
+          max by (application) (up{application=~".+"})
+          or on (application)
+          0 * max by (application) (last_over_time(up{application=~".+"}[35d]))
 
       # 1 si tous les services répondent au même instant, 0 dès qu'un seul est arrêté.
       # C'est la disponibilité globale de la plateforme.
       - record: guichet:plateforme_en_marche
-        expr: min without (application) (max by (application) (up{application=~".+"}))
+        expr: min without (application) (guichet:service_en_marche)

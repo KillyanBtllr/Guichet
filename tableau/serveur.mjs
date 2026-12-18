@@ -1,5 +1,6 @@
 // Tableau de bord Guichet : lit Prometheus (métriques), Loki (logs),
 // l'API Kubernetes (pods, nœuds) ou Docker (mode local sans Kubernetes).
+// Peut aussi couper et rétablir les quatre services Guichet pour tester le SLO.
 import { createServer, request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { readFile } from "node:fs/promises";
@@ -165,10 +166,13 @@ const nomPremierLabel = (labels) => Object.values(labels)[0] ?? "série";
 
 // ---------- SLO, SLA, SLI ----------
 
-function calculerBudget(sli30) {
+// Minutes de coupure réellement mesurées : part d'échecs × durée mesurée (au plus 30 jours).
+// Sans cela, 2 min de coupure sur 2 h d'historique compteraient comme 1 % de 30 jours, soit 7 h.
+function calculerBudget(sli30, couvertureSecondes) {
   if (typeof sli30 !== "number" || !Number.isFinite(sli30)) return null;
   const indisponible = Math.max(0, 1 - sli30);
-  const consommeMinutes = indisponible * MINUTES_MOIS;
+  const mesureMinutes = Number.isFinite(couvertureSecondes) ? Math.min(MINUTES_MOIS, couvertureSecondes / 60) : MINUTES_MOIS;
+  const consommeMinutes = indisponible * mesureMinutes;
   return {
     consommeMinutes,
     restantMinutes: Math.max(0, BUDGET_MINUTES - consommeMinutes),
@@ -183,7 +187,7 @@ const tauxConsommation = (sli) =>
 async function calculerSlo() {
   const fenetres = ["1h", "6h", "24h", "7d", "30d"];
   const [statutBrut, ...resultats] = await Promise.all([
-    promInstant('max by (application) (up{application=~".+"}) or 0 * max by (application) (last_over_time(up{application=~".+"}[1d]))'),
+    promInstant('max by (application) (up{application=~".+"}) or 0 * max by (application) (last_over_time(up{application=~".+"}[35d]))'),
     ...fenetres.map((fenetre) => promInstant(`avg_over_time(guichet:service_en_marche[${fenetre}])`)),
     ...fenetres.map((fenetre) => promInstant(`avg_over_time(guichet:plateforme_en_marche[${fenetre}])`)),
     promInstant(`count_over_time(guichet:service_en_marche[30d]) * ${INTERVALLE_REGLES}`),
@@ -209,15 +213,17 @@ async function calculerSlo() {
       couvertureJours: Number.isFinite(couvertureSecondes) ? Math.min(30, couvertureSecondes / 86400) : null,
     };
     if (typeof sli30 === "number" && Number.isFinite(sli30)) {
-      entree.budget = calculerBudget(sli30);
+      entree.budget = calculerBudget(sli30, couvertureSecondes);
       entree.burn = {
         "1h": tauxConsommation(valeurs["1h"]),
         "6h": tauxConsommation(valeurs["6h"]),
         "24h": tauxConsommation(valeurs["24h"]),
         "30d": tauxConsommation(sli30),
       };
-      entree.sloRespecte = sli30 >= OBJECTIF_SLO;
-      entree.slaRespecte = sli30 >= OBJECTIF_SLO;
+      // Respecté tant que les coupures mesurées tiennent dans le budget de 30 jours. Sur 30 jours complets,
+      // c'est exactement « SLI ≥ 99,9 % » ; avant, quelques minutes sur un historique court ne font pas échouer.
+      entree.sloRespecte = entree.budget.consommeMinutes <= BUDGET_MINUTES;
+      entree.slaRespecte = entree.sloRespecte;
     }
     return entree;
   };
@@ -588,6 +594,161 @@ async function calculerLogs(plage, application, niveau, recherche) {
   };
 }
 
+// ---------- Ruban de disponibilité ----------
+
+// Une case par pas de temps : 1 si le service a répondu pendant toute la case, 0 s'il a manqué au moins une fois.
+async function calculerRuban(plage, debut, fin) {
+  const pas = PLAGES[plage].pas;
+  const [services, plateforme] = await Promise.all([
+    promPlage(`min_over_time(guichet:service_en_marche[${pas}s])`, debut, fin, pas),
+    promPlage(`min_over_time(guichet:plateforme_en_marche[${pas}s])`, debut, fin, pas),
+  ]);
+  return {
+    pas: pas * 1000,
+    services: Object.fromEntries(seriesTemps(services, nomApplication).map((serie) => [serie.nom, serie.points])),
+    plateforme: seriesTemps(plateforme, () => "plateforme")[0]?.points ?? [],
+  };
+}
+
+// ---------- Couper et rétablir un service (test du SLO) ----------
+
+// Kubernetes : le déploiement « <id> » du namespace « guichet-<id> » passe à 0 exemplaire ; le nombre d'origine
+// est gardé dans une annotation pour le rétablir. Docker : le conteneur du service est arrêté puis redémarré.
+const ANNOTATION_EXEMPLAIRES = "guichet.fr/exemplaires-avant-coupure";
+const journal = [];
+
+function noter(service, action, resultat) {
+  journal.unshift({ temps: Date.now(), service, action, resultat });
+  journal.length = Math.min(journal.length, 20);
+}
+
+async function kubernetesAppel(methode, chemin, corps, typeCorps = "application/merge-patch+json") {
+  const jeton = (await readFile(JETON_K8S, "utf8")).trim();
+  const ca = await readFile(CA_K8S);
+  const donnees = corps === undefined ? null : JSON.stringify(corps);
+  return new Promise((resolve, reject) => {
+    const requete = httpsRequest(
+      {
+        host: "kubernetes.default.svc",
+        port: 443,
+        path: chemin,
+        method: methode,
+        ca,
+        timeout: 10000,
+        headers: {
+          Authorization: `Bearer ${jeton}`,
+          Accept: "application/json",
+          ...(donnees ? { "Content-Type": typeCorps, "Content-Length": Buffer.byteLength(donnees) } : {}),
+        },
+      },
+      (reponse) => {
+        let texte = "";
+        reponse.setEncoding("utf8");
+        reponse.on("data", (morceau) => (texte += morceau));
+        reponse.on("end", () => {
+          if (reponse.statusCode >= 200 && reponse.statusCode < 300) {
+            try {
+              resolve(texte ? JSON.parse(texte) : {});
+            } catch (erreur) {
+              reject(erreur);
+            }
+          } else {
+            const message = (() => {
+              try {
+                return JSON.parse(texte).message;
+              } catch {
+                return texte.slice(0, 200);
+              }
+            })();
+            reject(new Error(`Kubernetes HTTP ${reponse.statusCode} : ${message}`));
+          }
+        });
+      },
+    );
+    requete.on("timeout", () => requete.destroy(new Error("Kubernetes : délai dépassé")));
+    requete.on("error", reject);
+    if (donnees) requete.write(donnees);
+    requete.end();
+  });
+}
+
+function requeteDockerPost(chemin) {
+  return new Promise((resolve, reject) => {
+    const requete = httpRequest({ socketPath: SOCKET_DOCKER, path: chemin, method: "POST", timeout: 30000 }, (reponse) => {
+      reponse.resume();
+      reponse.on("end", () =>
+        reponse.statusCode >= 200 && reponse.statusCode < 400 ? resolve() : reject(new Error(`Docker HTTP ${reponse.statusCode}`)),
+      );
+    });
+    requete.on("timeout", () => requete.destroy(new Error("Docker : délai dépassé")));
+    requete.on("error", reject);
+    requete.end();
+  });
+}
+
+const cheminDeploiement = (id) => `/apis/apps/v1/namespaces/guichet-${id}/deployments/${id}`;
+
+async function conteneurDocker(id) {
+  const filtre = encodeURIComponent(JSON.stringify({ label: [`com.docker.compose.service=${id}`] }));
+  const liste = await requeteDocker(`/containers/json?all=1&filters=${filtre}`);
+  return liste.find((conteneur) => (conteneur.Labels?.["com.docker.compose.project"] ?? "guichet") === "guichet") ?? null;
+}
+
+async function etatControle(id) {
+  if (EN_KUBERNETES) {
+    const deploiement = await kubernetesGet(cheminDeploiement(id));
+    const voulus = deploiement.spec?.replicas ?? 0;
+    return {
+      coupe: voulus === 0,
+      voulus,
+      prets: deploiement.status?.readyReplicas ?? 0,
+      avantCoupure: Number(deploiement.metadata?.annotations?.[ANNOTATION_EXEMPLAIRES]) || null,
+    };
+  }
+  const conteneur = await conteneurDocker(id);
+  if (!conteneur) throw new Error("conteneur introuvable");
+  const enMarche = conteneur.State === "running";
+  return { coupe: !enMarche, voulus: enMarche ? 1 : 0, prets: enMarche ? 1 : 0, avantCoupure: null };
+}
+
+async function calculerControles() {
+  const resultats = await Promise.all(
+    APPS.map(async (id) => {
+      try {
+        return [id, await etatControle(id)];
+      } catch (erreur) {
+        return [id, { erreur: erreur.message }];
+      }
+    }),
+  );
+  return { services: Object.fromEntries(resultats), journal };
+}
+
+async function basculerService(id, action) {
+  if (!APPS.includes(id)) throw Object.assign(new Error("Service inconnu"), { statut: 404 });
+  if (EN_KUBERNETES) {
+    const actuel = await etatControle(id);
+    if (action === "couper") {
+      if (actuel.coupe) return actuel;
+      await kubernetesAppel("PATCH", cheminDeploiement(id), {
+        metadata: { annotations: { [ANNOTATION_EXEMPLAIRES]: String(actuel.voulus) } },
+        spec: { replicas: 0 },
+      });
+    } else {
+      if (!actuel.coupe) return actuel;
+      await kubernetesAppel("PATCH", cheminDeploiement(id), {
+        metadata: { annotations: { [ANNOTATION_EXEMPLAIRES]: null } },
+        spec: { replicas: actuel.avantCoupure ?? 1 },
+      });
+    }
+  } else {
+    const conteneur = await conteneurDocker(id);
+    if (!conteneur) throw new Error("conteneur introuvable");
+    await requeteDockerPost(`/containers/${conteneur.Id}/${action === "couper" ? "stop" : "start"}`);
+  }
+  return etatControle(id);
+}
+
 // ---------- Agrégation et routes ----------
 
 async function donneesTableau(plageDemandee) {
@@ -605,11 +766,13 @@ async function donneesTableau(plageDemandee) {
     }
   };
 
-  const [slo, services, noeuds, pods] = await Promise.all([
+  const [slo, services, noeuds, pods, ruban, controles] = await Promise.all([
     proteger("SLO", calculerSlo),
     proteger("Services", () => calculerServices(plage, debut, fin)),
     proteger("Serveurs", () => calculerNoeuds(plage, debut, fin)),
     proteger("Pods", () => calculerPods(plage, debut, fin)),
+    proteger("Ruban", () => calculerRuban(plage, debut, fin)),
+    calculerControles(),
   ]);
 
   return {
@@ -622,6 +785,8 @@ async function donneesTableau(plageDemandee) {
     services: services ?? { erreur: "Mesures des services indisponibles", kpis: {}, graphiques: {} },
     noeuds: noeuds ?? { erreur: "Mesures des serveurs indisponibles", noeuds: [], graphiques: {} },
     pods: pods ?? { erreur: "Liste des pods indisponible", mode: EN_KUBERNETES ? "kubernetes" : "docker", pods: [], graphiques: {} },
+    ruban,
+    controles,
     avertissements,
   };
 }
@@ -653,6 +818,21 @@ function envoyerJson(reponse, statut, donnees) {
 const serveur = createServer(async (requete, reponse) => {
   try {
     const url = new URL(requete.url ?? "/", "http://localhost");
+
+    const bascule = url.pathname.match(/^\/api\/services\/([a-z]+)\/(couper|retablir)$/);
+    if (bascule && requete.method === "POST") {
+      // En-tête obligatoire : un autre site ne peut pas l'envoyer sans autorisation CORS, que ce serveur ne donne pas.
+      if (requete.headers["x-guichet"] !== "1") return envoyerJson(reponse, 403, { erreur: "En-tête X-Guichet manquant" });
+      const [, id, action] = bascule;
+      try {
+        const resultat = await basculerService(id, action);
+        noter(id, action, "ok");
+        return envoyerJson(reponse, 200, resultat);
+      } catch (erreur) {
+        if (APPS.includes(id)) noter(id, action, erreur.message);
+        return envoyerJson(reponse, erreur.statut ?? 502, { erreur: erreur.message });
+      }
+    }
 
     if (requete.method !== "GET" && requete.method !== "HEAD") {
       return envoyerJson(reponse, 405, { erreur: "Méthode non autorisée" });

@@ -1,34 +1,54 @@
-// Interface du tableau de bord Guichet. Aucune dépendance : SVG dessiné à la main.
+// Tableau de bord Guichet. Aucune dépendance : SVG et HTML dessinés à la main.
 
 const COULEURS_FIXES = {
-  front: "#d9b45a",
-  catalogue: "#6f9ee8",
-  reservation: "#d98a5f",
-  notification: "#5fbf8a",
-  master1: "#6f9ee8",
-  worker1: "#d98a5f",
-  worker2: "#5fbf8a",
-  CONFIRMEE: "#6f9ee8",
-  EN_ATTENTE: "#d98a5f",
-  ANNULEE: "#5fbf8a",
-  envoye: "#6f9ee8",
-  echec: "#e06c75",
-  error: "#e06c75",
-  fatal: "#e06c75",
-  critical: "#b48ead",
-  warn: "#d9a441",
-  info: "#6f9ee8",
-  debug: "#7b7f88",
-  unknown: "#5f636c",
+  front: "#e8c872",
+  catalogue: "#7aa7ff",
+  reservation: "#ff9f6b",
+  notification: "#3ddc97",
+  master1: "#7aa7ff",
+  worker1: "#ff9f6b",
+  worker2: "#3ddc97",
+  CONFIRMEE: "#3ddc97",
+  EN_ATTENTE: "#e8c872",
+  ANNULEE: "#6b7280",
+  envoye: "#7aa7ff",
+  echec: "#ff5d5d",
+  error: "#ff5d5d",
+  fatal: "#ff5d5d",
+  critical: "#c792ea",
+  warn: "#e8c872",
+  info: "#7aa7ff",
+  debug: "#6b7280",
+  unknown: "#4b5058",
 };
-const PALETTE = ["#6f9ee8", "#d98a5f", "#5fbf8a", "#d9b45a", "#b48ead", "#d97f9a", "#5fb8c4", "#c9a06f", "#9bc47a", "#c79bc4"];
+const PALETTE = ["#7aa7ff", "#ff9f6b", "#3ddc97", "#e8c872", "#c792ea", "#ff7eb6", "#5fd4e0", "#c9a06f", "#9bc47a", "#c79bc4"];
+
+const VUES = ["disponibilite", "trafic", "infrastructure", "logs"];
+const PLAGES = ["1h", "3h", "6h", "24h", "7d"];
+
+const lireStockage = (cle, defaut) => {
+  try {
+    return localStorage.getItem(cle) ?? defaut;
+  } catch {
+    return defaut;
+  }
+};
+const ecrireStockage = (cle, valeur) => {
+  try {
+    localStorage.setItem(cle, valeur);
+  } catch {
+    /* stockage indisponible : sans importance */
+  }
+};
 
 const etat = {
-  plage: "3h",
+  plage: PLAGES.includes(lireStockage("guichet-plage", "1h")) ? lireStockage("guichet-plage", "1h") : "1h",
+  vue: "disponibilite",
   donnees: null,
   logs: null,
   filtresLogs: { application: "", niveau: "tous", recherche: "" },
   recherchePods: "",
+  enCours: new Set(),
 };
 
 // ---------- Formatage ----------
@@ -136,76 +156,6 @@ function fmtAxe(valeur, unite) {
     default:
       return nombreFr(valeur, valeur < 10 && valeur % 1 !== 0 ? 1 : 0);
   }
-}
-
-// ---------- Petits composants HTML ----------
-
-function couleurSerie(nom, index) {
-  if (COULEURS_FIXES[nom]) return COULEURS_FIXES[nom];
-  return PALETTE[index % PALETTE.length];
-}
-
-const ETATS_CONNUS = {
-  Running: "ok",
-  Healthy: "ok",
-  Ready: "ok",
-  Pending: "attente",
-  ContainerCreating: "attente",
-  Terminating: "attente",
-  PodInitializing: "attente",
-  NotReady: "erreur",
-  Failed: "erreur",
-  Error: "erreur",
-  Evicted: "erreur",
-  CrashLoopBackOff: "erreur",
-  ImagePullBackOff: "erreur",
-  ErrImagePull: "erreur",
-  Unhealthy: "erreur",
-  Exited: "erreur",
-  Dead: "erreur",
-  OOMKilled: "erreur",
-  Succeeded: "neutre",
-  Created: "neutre",
-  Inconnu: "neutre",
-};
-
-function badgeEtat(etatBrut) {
-  const etatTexte = String(etatBrut ?? "Inconnu");
-  const classe = ETATS_CONNUS[etatTexte] ?? (/running|healthy|ready/i.test(etatTexte) ? "ok" : /exit|fail|error|kill|backoff/i.test(etatTexte) ? "erreur" : "neutre");
-  return `<span class="badge ${classe}">${esc(etatTexte)}</span>`;
-}
-
-function badgeSlo(entree) {
-  if (!entree || entree.sli?.["30d"] == null) return '<span class="badge neutre">SLO en attente</span>';
-  return entree.sloRespecte ? '<span class="badge ok">SLO atteint</span>' : '<span class="badge erreur">SLO manqué</span>';
-}
-
-function badgeSla(entree) {
-  if (!entree || entree.sli?.["30d"] == null) return '<span class="badge neutre">SLA en attente</span>';
-  return entree.slaRespecte ? '<span class="badge ok">SLA respecté</span>' : '<span class="badge erreur">SLA non respecté</span>';
-}
-
-function barreBudget(entree) {
-  if (!entree?.budget) return "";
-  const pct = entree.budget.pourcentageUtilise;
-  const classe = pct < 75 ? "ok" : pct < 100 ? "attention" : "erreur";
-  const largeur = Math.min(100, Math.max(0, pct));
-  return `<div class="barre-budget ${classe}" role="progressbar" aria-valuenow="${Math.round(largeur)}" aria-valuemin="0" aria-valuemax="100" aria-label="Budget d'erreur consommé"><span style="width:${largeur.toFixed(1)}%"></span></div>`;
-}
-
-function pastilleBurn(libelle, valeur) {
-  if (typeof valeur !== "number" || !Number.isFinite(valeur)) {
-    return `<span class="burn neutre"><span>${esc(libelle)}</span><strong>—</strong></span>`;
-  }
-  const classe = valeur < 1 ? "ok" : valeur <= 6 ? "attention" : "erreur";
-  return `<span class="burn ${classe}" title="1× = budget consommé en 30 jours ; au-delà, le budget part trop vite"><span>${esc(libelle)}</span><strong>${nombreFr(valeur, 2)}×</strong></span>`;
-}
-
-function celluleJauge(pourcent) {
-  if (typeof pourcent !== "number" || !Number.isFinite(pourcent)) return '<span class="attenue">—</span>';
-  const classe = pourcent >= 90 ? "erreur" : pourcent >= 75 ? "attention" : "ok";
-  const largeur = Math.min(100, Math.max(0, pourcent));
-  return `<div class="cellule-jauge"><div class="jauge ${classe}"><span style="width:${largeur.toFixed(1)}%"></span></div><span class="jauge-val">${nombreFr(pourcent, 1)} %</span></div>`;
 }
 
 // ---------- Graphiques SVG ----------
@@ -423,337 +373,378 @@ function dessinerGraphique(hote, graphique, domaine) {
   svg.addEventListener("pointerleave", cacher);
 }
 
-// ---------- Section SLO ----------
+// ---------- Petits composants ----------
 
-function rendreSlo(donnees) {
+function couleurSerie(nom, index) {
+  return COULEURS_FIXES[nom] ?? PALETTE[index % PALETTE.length];
+}
+
+const ETATS_CONNUS = {
+  Running: "ok",
+  Healthy: "ok",
+  Ready: "ok",
+  Pending: "attente",
+  ContainerCreating: "attente",
+  Terminating: "attente",
+  PodInitializing: "attente",
+  Succeeded: "neutre",
+  Created: "neutre",
+  Inconnu: "neutre",
+};
+
+function puce(etatBrut) {
+  const texte = String(etatBrut ?? "Inconnu");
+  const classe = ETATS_CONNUS[texte] ?? (/running|healthy|ready/i.test(texte) ? "ok" : /exit|fail|error|kill|backoff|evicted|unhealthy|dead|notready/i.test(texte) ? "erreur" : "neutre");
+  return `<span class="puce ${classe}"><i></i>${esc(texte)}</span>`;
+}
+
+function jauge(pourcent) {
+  if (typeof pourcent !== "number" || !Number.isFinite(pourcent)) return '<span class="attenue">—</span>';
+  const classe = pourcent >= 90 ? "erreur" : pourcent >= 75 ? "attention" : "ok";
+  return `<span class="jauge ${classe}"><span class="jauge-piste"><span style="width:${Math.min(100, Math.max(0, pourcent)).toFixed(1)}%"></span></span><span class="jauge-val">${nombreFr(pourcent, 0)} %</span></span>`;
+}
+
+const classeBurn = (valeur) => (valeur == null ? "neutre" : valeur < 1 ? "ok" : valeur <= 6 ? "attention" : "erreur");
+
+function burn(libelle, valeur) {
+  const texte = typeof valeur === "number" && Number.isFinite(valeur) ? `${nombreFr(valeur, valeur < 10 ? 1 : 0)}×` : "—";
+  return `<span class="burn ${classeBurn(valeur)}"><span>${esc(libelle)}</span><b>${texte}</b></span>`;
+}
+
+function chiffreSli(valeur) {
+  if (typeof valeur !== "number" || !Number.isFinite(valeur)) return "—";
+  const [entier, decimales] = nombreFr(valeur * 100, 3).split(",");
+  return `${entier}<span class="decimales">,${decimales}</span><span class="unite">%</span>`;
+}
+
+// Ruban : une case par pas de temps, verte si le service a répondu toute la case, rouge sinon.
+function ruban(points, periode, pas, libelle) {
+  const debut = periode.debut;
+  const nombre = Math.max(1, Math.min(241, Math.floor((periode.fin - debut) / pas) + 1));
+  const cases = new Array(nombre).fill(null);
+  for (const [temps, valeur] of points ?? []) {
+    const indice = Math.round((temps - debut) / pas);
+    if (indice >= 0 && indice < nombre) cases[indice] = cases[indice] === 0 ? 0 : valeur;
+  }
+  const largeur = 100 / nombre;
+  const rects = cases
+    .map((valeur, i) => {
+      const classe = valeur == null ? "r-vide" : valeur >= 1 ? "r-ok" : "r-ko";
+      const heure = fmtDateHeure(debut + i * pas, periode.fin - debut);
+      const titre = valeur == null ? "pas de mesure" : valeur >= 1 ? "en marche" : "coupure";
+      return `<rect class="${classe}" x="${(i * largeur).toFixed(3)}" y="0" width="${Math.max(0.1, largeur - 0.25).toFixed(3)}" height="10" rx="0.4"><title>${esc(heure)} · ${titre}</title></rect>`;
+    })
+    .join("");
+  return `<svg class="ruban" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="${esc(libelle)}">${rects}</svg>`;
+}
+
+// ---------- Vue Disponibilité ----------
+
+function etatService(id, d) {
+  const statut = d.slo?.services?.[id]?.statut;
+  const controle = d.controles?.services?.[id] ?? {};
+  if (etat.enCours.has(id)) return { classe: "attente", texte: "…" };
+  if (controle.coupe && statut === 1) return { classe: "attente", texte: "Arrêt en cours" };
+  if (controle.coupe) return { classe: "erreur", texte: "Coupé" };
+  if (statut === 0 && controle.voulus > 0) return { classe: "attente", texte: "Démarrage" };
+  if (statut === 0) return { classe: "erreur", texte: "Ne répond pas" };
+  if (statut === 1) return { classe: "ok", texte: "En marche" };
+  return { classe: "neutre", texte: "Inconnu" };
+}
+
+function phraseEtat(d) {
+  const enPanne = d.servicesConnus.filter((service) => d.slo?.services?.[service.id]?.statut === 0);
+  if (!enPanne.length) return { classe: "ok", texte: "Tous les services répondent." };
+  const noms = enPanne.map((service) => service.nom);
+  const liste = noms.length === 1 ? noms[0] : `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`;
+  return {
+    classe: "erreur",
+    texte: `${liste} ${noms.length > 1 ? "ne répondent" : "ne répond"} plus : la plateforme est indisponible et consomme son budget d'erreur.`,
+  };
+}
+
+function traitsBudget(budget, budgetMinutes) {
+  const total = Math.ceil(budgetMinutes);
+  const consomme = budget?.consommeMinutes ?? 0;
+  let traits = "";
+  for (let i = 0; i < total; i++) {
+    const classe = consomme >= i + 1 ? "t-use" : consomme > i ? "t-partiel" : "";
+    traits += `<i class="${classe}"></i>`;
+  }
+  return `<div class="traits${budget?.depassementMinutes > 0 ? " depasse" : ""}" aria-hidden="true">${traits}</div>`;
+}
+
+function rendreDisponibilite(d) {
   const hote = document.getElementById("contenu-slo");
-  const slo = donnees.slo;
+  const slo = d.slo;
   if (!slo) {
-    const message = donnees.avertissements?.find((avertissement) => avertissement.startsWith("SLO")) ?? "Mesures SLO indisponibles.";
-    hote.innerHTML = `<div class="panneau"><div class="vide">${esc(message)}</div></div>`;
+    const message = d.avertissements?.find((texte) => texte.startsWith("SLO")) ?? "Mesures SLO indisponibles.";
+    hote.innerHTML = `<p class="vide">${esc(message)}</p>`;
     return;
   }
 
-  const global = slo.global;
-  const sli30 = global?.sli?.["30d"];
-  const enAttente = sli30 == null;
-  const budget = global?.budget;
+  const g = slo.global;
+  const sli30 = g?.sli?.["30d"];
+  const budget = g?.budget;
+  const phrase = phraseEtat(d);
+  const classeChiffre = sli30 == null ? "neutre" : g.sloRespecte ? "ok" : "erreur";
+  const periode = d.periode;
+  const pas = d.ruban?.pas ?? 30000;
 
-  const globalHtml = `
-    <div class="panneau slo-global">
-      <div class="slo-global-tete">
-        <div>
-          <h3>Disponibilité de la plateforme</h3>
-          <p class="aide">Tous les services doivent répondre en même temps.</p>
-        </div>
-        <div class="slo-badges">${badgeSlo(global)}${badgeSla(global)}</div>
-      </div>
-      ${
-        enAttente
-          ? '<div class="vide">Les mesures SLO arrivent dès que Prometheus a évalué ses règles d\'enregistrement (quelques secondes).</div>'
-          : `
-      <div class="slo-global-corps">
-        <div class="slo-grand">
-          <span class="slo-valeur">${esc(fmtSli(sli30))}</span>
-          <span class="slo-legende">SLI sur 30 jours glissants · objectif ${esc(fmtSli(slo.objectif))}</span>
-        </div>
-        <div class="slo-budget">
-          <div class="slo-budget-titre"><span>Budget d'erreur consommé</span><strong>${esc(fmtMinutes(budget.consommeMinutes))} sur ${esc(fmtMinutes(slo.budgetMinutes))}</strong></div>
-          ${barreBudget(global)}
-          <div class="slo-budget-detail">${
-            budget.depassementMinutes > 0
-              ? `Budget dépassé de ${esc(fmtMinutes(budget.depassementMinutes))}`
-              : `${esc(fmtMinutes(budget.restantMinutes))} restants · ${esc(nombreFr(budget.pourcentageUtilise, 1))} % consommé`
-          }</div>
-        </div>
-        <div class="slo-burn">
-          <span class="mini-titre">Burn rate</span>
-          <div class="burn-valeurs">${pastilleBurn("1 h", global.burn?.["1h"])}${pastilleBurn("6 h", global.burn?.["6h"])}${pastilleBurn("24 h", global.burn?.["24h"])}</div>
-        </div>
-      </div>
-      <div class="slo-global-pied">
-        <span>${global.servicesEnMarche}/${global.totalServices} services en marche</span>
-        <span>SLI 24 h : ${esc(fmtSli(global.sli["24h"]))}</span>
-        <span>SLI 7 j : ${esc(fmtSli(global.sli["7j"]))}</span>
-        <span>Historique mesuré : ${esc(fmtJours(global.couvertureJours))} sur 30 j</span>
-      </div>`
-      }
-    </div>`;
+  const budgetTexte = !budget
+    ? "en attente des premières mesures"
+    : budget.depassementMinutes > 0
+      ? `<b class="texte-erreur">dépassé de ${esc(fmtMinutes(budget.depassementMinutes))}</b>`
+      : `<b>${esc(fmtMinutes(budget.restantMinutes))}</b> restantes sur ${esc(fmtMinutes(slo.budgetMinutes))}`;
 
-  const lignes = donnees.servicesConnus
+  const lignesServices = d.servicesConnus
     .map((service) => {
-      const entree = slo.services[service.id] ?? {};
-      const sli = entree.sli?.["30d"];
-      const statut =
-        entree.statut === 1
-          ? '<span class="badge ok">En marche</span>'
-          : entree.statut === 0
-            ? '<span class="badge erreur">Arrêté</span>'
-            : '<span class="badge neutre">Inconnu</span>';
-      const budgetCell = entree.budget
-        ? `<div class="cellule-budget">${barreBudget(entree)}<span>${esc(fmtMinutes(entree.budget.consommeMinutes))} / ${esc(fmtMinutes(slo.budgetMinutes))}</span></div>`
-        : '<span class="attenue">—</span>';
-      const burnCell = `<div class="cellule-burn">${pastilleBurn("1 h", entree.burn?.["1h"])}${pastilleBurn("6 h", entree.burn?.["6h"])}${pastilleBurn("24 h", entree.burn?.["24h"])}</div>`;
-      return `<tr>
-        <td><div class="cellule-nom"><strong>${esc(service.nom)}</strong><small>${esc(service.role)}</small></div></td>
-        <td>${statut}</td>
-        <td class="valeur-forte">${sli == null ? '<span class="attenue">—</span>' : esc(fmtSli(sli))}</td>
-        <td>${esc(fmtSli(entree.sli?.["24h"]))}</td>
-        <td>${esc(fmtSli(entree.sli?.["7j"]))}</td>
-        <td>${budgetCell}</td>
-        <td>${burnCell}</td>
-        <td><div class="cellule-statut">${badgeSlo(entree)}${badgeSla(entree)}</div></td>
-      </tr>`;
+      const entree = slo.services?.[service.id] ?? {};
+      const controle = d.controles?.services?.[service.id] ?? {};
+      const etatSrv = etatService(service.id, d);
+      const enMarche = !controle.coupe;
+      const pct = entree.budget ? Math.min(100, entree.budget.pourcentageUtilise) : 0;
+      const bloque = etat.enCours.has(service.id) || Boolean(controle.erreur);
+      return `<div class="service ${etatSrv.classe}">
+        <div class="srv-nom">
+          <span class="point ${etatSrv.classe}" aria-hidden="true"></span>
+          <div><strong>${esc(service.nom)}</strong><small>${esc(etatSrv.texte)} · ${esc(service.role)}</small></div>
+        </div>
+        <div class="srv-ruban">${ruban(d.ruban?.services?.[service.id], periode, pas, `Disponibilité de ${service.nom}`)}</div>
+        <div class="srv-chiffre"><strong>${esc(fmtSli(entree.sli?.["30d"]))}</strong><small>SLI 30 j</small></div>
+        <div class="srv-budget" title="Budget d'erreur consommé">
+          <span class="mini-barre ${pct >= 100 ? "erreur" : pct >= 75 ? "attention" : "ok"}"><span style="width:${pct.toFixed(1)}%"></span></span>
+          <small>${entree.budget ? `${esc(fmtMinutes(entree.budget.consommeMinutes))} utilisées` : "—"}</small>
+        </div>
+        <button type="button" class="interrupteur" role="switch" aria-checked="${enMarche}" data-service="${esc(service.id)}"
+          ${bloque ? "disabled" : ""} title="${esc(controle.erreur ? `Commande indisponible : ${controle.erreur}` : enMarche ? `Couper ${service.nom}` : `Rétablir ${service.nom}`)}">
+          <span class="piste"><span class="curseur"></span></span>
+          <span class="sr-only">${enMarche ? "Couper" : "Rétablir"} ${esc(service.nom)}</span>
+        </button>
+      </div>`;
     })
     .join("");
 
-  const tableau = `
-    <div class="panneau tableau-defilant">
-      <table class="tableau tableau-slo">
-        <thead><tr><th>Service</th><th>État</th><th>SLI 30 j</th><th>24 h</th><th>7 j</th><th>Budget d'erreur</th><th>Burn rate</th><th>SLO / SLA</th></tr></thead>
-        <tbody>${lignes}</tbody>
-      </table>
-    </div>`;
-
-  const note = `
-    <details class="note-slo">
-      <summary>Comment sont calculés le SLI, le SLO, le SLA et le budget ?</summary>
-      <div class="note-slo-corps">
-        <p><strong>SLI</strong> — Prometheus interroge chaque service toutes les 30 s (1 = en marche, 0 = arrêté). Le SLI est la part de sondes réussies sur la fenêtre.</p>
-        <p><strong>SLO</strong> — 99,9 % sur 30 jours glissants, par service et pour la plateforme (tous les services en marche en même temps).</p>
-        <p><strong>Budget d'erreur</strong> — 0,1 % de 30 jours = ${esc(fmtMinutes(slo.budgetMinutes))} de coupure autorisée (44 min 38 s sur un mois de 31 jours).</p>
-        <p><strong>SLA</strong> — engagement de 99,9 % : respecté tant que le SLI 30 jours reste au-dessus de 99,9 %.</p>
-        <p><strong>Burn rate</strong> — vitesse de consommation du budget : 1× l'épuise en 30 jours ; au-delà, il part trop vite.</p>
-        <p>Une période sans données (cluster éteint) n'est pas comptée. Valeurs brutes : <code>/api/slo</code>.</p>
-      </div>
-    </details>`;
-
-  hote.innerHTML = `${globalHtml}${tableau}${note}`;
-}
-
-// ---------- Section Services ----------
-
-function rendreServices(donnees) {
-  const hote = document.getElementById("contenu-services");
-  const services = donnees.services ?? {};
-  const kpis = services.kpis ?? {};
-  const global = donnees.slo?.global;
-  const enMarche = global?.servicesEnMarche;
-  const totalServices = global?.totalServices ?? donnees.servicesConnus?.length ?? 4;
-
-  const cartesKpi = [
-    { label: "Services en marche", valeur: enMarche == null ? "—" : `${enMarche}/${totalServices}`, classe: enMarche === totalServices ? "ok" : "erreur" },
-    { label: "Réservations confirmées", valeur: kpis.reservationsConfirmees == null ? "—" : nombreFr(kpis.reservationsConfirmees, 0) },
-    { label: "En attente de paiement", valeur: kpis.reservationsAttente == null ? "—" : nombreFr(kpis.reservationsAttente, 0) },
-    { label: "Emails en échec", valeur: kpis.emailsEchec == null ? "—" : nombreFr(kpis.emailsEchec, 0), classe: kpis.emailsEchec > 0 ? "erreur" : "ok" },
-    { label: "Pages en erreur", valeur: kpis.pagesErreur == null ? "—" : nombreFr(kpis.pagesErreur, 0), classe: kpis.pagesErreur > 0 ? "erreur" : "ok", sous: `sur ${donnees.plage}` },
-    { label: "Requêtes servies", valeur: kpis.requetesPeriode == null ? "—" : nombreFr(kpis.requetesPeriode, 0), sous: `sur ${donnees.plage}` },
-  ];
-
-  if (services.erreur) {
-    hote.innerHTML = `<div class="panneau"><div class="vide">${esc(services.erreur)}</div></div>`;
-    return;
-  }
+  const journal = d.controles?.journal ?? [];
+  const nomService = (id) => d.servicesConnus.find((service) => service.id === id)?.nom ?? id;
+  const journalHtml = journal.length
+    ? `<ol class="journal">${journal
+        .slice(0, 6)
+        .map(
+          (entree) => `<li><time>${esc(fmtHeure(entree.temps, true))}</time><span>${entree.action === "couper" ? "Coupure" : "Remise en service"} · ${esc(nomService(entree.service))}</span>${
+            entree.resultat === "ok" ? "" : `<em class="texte-erreur">${esc(entree.resultat)}</em>`
+          }</li>`,
+        )
+        .join("")}</ol>`
+    : '<p class="attenue petit">Aucune coupure depuis le démarrage du tableau de bord.</p>';
 
   hote.innerHTML = `
-    <div class="grille-kpi">
-      ${cartesKpi
-        .map(
-          (kpi) => `<div class="kpi ${kpi.classe ?? ""}">
-            <span class="kpi-label">${esc(kpi.label)}</span>
-            <strong class="kpi-valeur">${esc(String(kpi.valeur))}</strong>
-            ${kpi.sous ? `<span class="kpi-sous">${esc(kpi.sous)}</span>` : ""}
-          </div>`,
-        )
-        .join("")}
-    </div>
-    <div class="grille-graphiques">
-      <article class="panneau"><h3>Requêtes par minute</h3><p class="aide">Hors fichiers statiques et sondes.</p><div class="graphique" data-graph="requetes"></div></article>
-      <article class="panneau"><h3>Temps de réponse (p95)</h3><p class="aide">95 % des réponses sont plus rapides.</p><div class="graphique" data-graph="reponses"></div></article>
-      <article class="panneau"><h3>Réservations par statut</h3><p class="aide">Enregistrées dans la base.</p><div class="graphique" data-graph="reservations"></div></article>
-      <article class="panneau"><h3>Emails par minute</h3><p class="aide">Confirmations, rappels et annulations.</p><div class="graphique" data-graph="emails"></div></article>
-    </div>`;
+    <div class="etat ${phrase.classe}"><i></i>${esc(phrase.texte)}</div>
 
-  const graphiques = services.graphiques ?? {};
-  for (const [cle, graphique] of Object.entries(graphiques)) {
+    <div class="hero">
+      <div class="hero-sli">
+        <span class="etiquette">Disponibilité de la plateforme · 30 jours glissants</span>
+        <span class="chiffre ${classeChiffre}">${chiffreSli(sli30)}</span>
+        <span class="sous">${g.couvertureJours != null && g.couvertureJours < 30 ? `Mesuré sur ${esc(fmtJours(g.couvertureJours))}` : "Sur 30 jours"} · objectif ${esc(nombreFr(slo.objectif * 100, 1))} %
+          · SLO ${sli30 == null ? "en attente" : g.sloRespecte ? "atteint" : "manqué"}
+          · SLA ${sli30 == null ? "en attente" : g.slaRespecte ? "respecté" : "non respecté"}</span>
+      </div>
+      <div class="hero-budget">
+        <span class="etiquette">Budget d'erreur · ${budgetTexte}</span>
+        ${traitsBudget(budget, slo.budgetMinutes)}
+        <span class="sous">Un trait = une minute de coupure autorisée sur 30 jours.</span>
+      </div>
+      <div class="hero-burn">
+        <span class="etiquette">Burn rate</span>
+        <div class="burns">${burn("1 h", g.burn?.["1h"])}${burn("6 h", g.burn?.["6h"])}${burn("24 h", g.burn?.["24h"])}</div>
+        <span class="sous">1× épuise le budget en 30 j.</span>
+      </div>
+    </div>
+
+    <div class="bloc-ruban">
+      ${ruban(d.ruban?.plateforme, periode, pas, "Disponibilité de la plateforme")}
+      <div class="ruban-axe"><span>${esc(fmtAxeTemps(periode.debut, periode.fin - periode.debut))}</span><span>maintenant</span></div>
+    </div>
+
+    <div class="titre-bloc"><h2>Services</h2><span class="attenue petit">L'interrupteur coupe ou rétablit le service pour tester le SLO.</span></div>
+    <div class="services">${lignesServices}</div>
+
+    <div class="pied-dispo">
+      <div>
+        <h3>Journal</h3>
+        ${journalHtml}
+      </div>
+      <details class="explication">
+        <summary>SLI, SLO, SLA : comment c'est calculé</summary>
+        <dl>
+          <dt>SLI</dt><dd>La mesure. Toutes les 30 s, Prometheus note 1 si le service répond, 0 sinon. Le SLI est la moyenne sur la fenêtre.</dd>
+          <dt>SLO</dt><dd>L'objectif interne : 99,9 % sur 30 jours glissants, par service et pour la plateforme (tous les services en même temps).</dd>
+          <dt>SLA</dt><dd>L'engagement envers les clients, ici le même seuil : respecté tant que les coupures cumulées sur 30 jours restent dans le budget.</dd>
+          <dt>Budget</dt><dd>Les 0,1 % restants : ${esc(fmtMinutes(slo.budgetMinutes))} de coupure autorisée sur 30 jours. Tant que l'historique est plus court que 30 jours, le SLI baisse vite (4 min sur 5 h = 98,7 %) : c'est le budget qui dit si l'objectif tient.</dd>
+          <dt>Burn rate</dt><dd>La vitesse à laquelle le budget fond. Pendant une coupure, il monte très haut.</dd>
+        </dl>
+        <p class="attenue petit">Valeurs brutes : <code>/api/slo</code>. Une période où le cluster est éteint n'est pas comptée.</p>
+      </details>
+    </div>`;
+}
+
+// ---------- Vue Trafic ----------
+
+function rendreTrafic(d) {
+  const hote = document.getElementById("contenu-services");
+  const services = d.services ?? {};
+  if (services.erreur) {
+    hote.innerHTML = `<p class="vide">${esc(services.erreur)}</p>`;
+    return;
+  }
+  const k = services.kpis ?? {};
+  const valeur = (v) => (v == null ? "—" : nombreFr(v, 0));
+  const kpis = [
+    { label: "Requêtes servies", valeur: valeur(k.requetesPeriode) },
+    { label: "Réservations confirmées", valeur: valeur(k.reservationsConfirmees) },
+    { label: "En attente de paiement", valeur: valeur(k.reservationsAttente) },
+    { label: "Pages en erreur", valeur: valeur(k.pagesErreur), alerte: k.pagesErreur > 0 },
+    { label: "Emails en échec", valeur: valeur(k.emailsEchec), alerte: k.emailsEchec > 0 },
+  ];
+  hote.innerHTML = `
+    <div class="kpis">${kpis
+      .map((kpi) => `<div class="kpi${kpi.alerte ? " alerte" : ""}"><strong>${esc(kpi.valeur)}</strong><span>${esc(kpi.label)}</span></div>`)
+      .join("")}</div>
+    <div class="grille-graphiques">
+      <article class="carte"><h3>Requêtes par minute</h3><div class="graphique" data-graph="requetes"></div></article>
+      <article class="carte"><h3>Temps de réponse p95</h3><div class="graphique" data-graph="reponses"></div></article>
+      <article class="carte"><h3>Réservations par statut</h3><div class="graphique" data-graph="reservations"></div></article>
+      <article class="carte"><h3>Emails par minute</h3><div class="graphique" data-graph="emails"></div></article>
+    </div>`;
+  for (const [cle, graphique] of Object.entries(services.graphiques ?? {})) {
     const cible = hote.querySelector(`[data-graph="${cle}"]`);
-    if (cible) dessinerGraphique(cible, graphique, donnees.periode);
+    if (cible) dessinerGraphique(cible, graphique, d.periode);
   }
 }
 
-// ---------- Section Serveurs ----------
+// ---------- Vue Infrastructure ----------
 
-function rendreServeurs(donnees) {
+function rendreServeurs(d) {
   const hote = document.getElementById("contenu-serveurs");
-  const noeuds = donnees.noeuds ?? {};
-
-  if (donnees.mode !== "kubernetes") {
-    hote.innerHTML = '<div class="panneau"><div class="vide">Mode Docker local : les nœuds du cluster ne sont pas visibles ici. Les conteneurs sont dans la section Pods.</div></div>';
+  const noeuds = d.noeuds ?? {};
+  if (d.mode !== "kubernetes") {
+    hote.innerHTML = '<p class="vide">Mode Docker local : pas de nœuds de cluster. Les conteneurs sont listés plus bas.</p>';
     return;
   }
   if (noeuds.erreur || !noeuds.noeuds?.length) {
-    hote.innerHTML = `<div class="panneau"><div class="vide">${esc(noeuds.erreur ?? "Aucun nœud trouvé.")}</div></div>`;
+    hote.innerHTML = `<p class="vide">${esc(noeuds.erreur ?? "Aucun nœud trouvé.")}</p>`;
     return;
   }
-
-  const lignes = noeuds.noeuds
-    .map(
-      (noeud) => `<tr>
-        <td><div class="cellule-nom"><strong>${esc(noeud.nom)}</strong><small>${esc(noeud.role)}</small></div></td>
-        <td>${badgeEtat(noeud.statut)}</td>
-        <td><code>${esc(noeud.ip)}</code></td>
-        <td>${esc(noeud.version)}</td>
-        <td>${noeud.coeurs == null ? "—" : nombreFr(noeud.coeurs, 0)}</td>
-        <td>${esc(fmtOctets(noeud.memoireTotale))}</td>
-        <td>${celluleJauge(noeud.cpuPourcent)}</td>
-        <td>${celluleJauge(noeud.memoirePourcent)}</td>
-        <td>${celluleJauge(noeud.disquePourcent)}</td>
-      </tr>`,
-    )
-    .join("");
-
   hote.innerHTML = `
-    <div class="panneau tableau-defilant">
-      <table class="tableau">
-        <thead><tr><th>Nœud</th><th>État</th><th>IP</th><th>Version</th><th>Cœurs</th><th>RAM</th><th>CPU</th><th>Mémoire</th><th>Disque</th></tr></thead>
-        <tbody>${lignes}</tbody>
-      </table>
-    </div>
+    <div class="titre-bloc"><h2>Serveurs</h2></div>
+    <div class="noeuds">${noeuds.noeuds
+      .map(
+        (n) => `<article class="carte noeud">
+          <header><strong>${esc(n.nom)}</strong>${puce(n.statut)}</header>
+          <p class="attenue petit">${esc(n.role)} · <code>${esc(n.ip)}</code> · ${n.coeurs == null ? "—" : nombreFr(n.coeurs, 0)} cœurs · ${esc(fmtOctets(n.memoireTotale))}</p>
+          <dl class="mesures">
+            <dt>CPU</dt><dd>${jauge(n.cpuPourcent)}</dd>
+            <dt>Mémoire</dt><dd>${jauge(n.memoirePourcent)}</dd>
+            <dt>Disque</dt><dd>${jauge(n.disquePourcent)}</dd>
+          </dl>
+        </article>`,
+      )
+      .join("")}</div>
     <div class="grille-graphiques trois">
-      <article class="panneau"><h3>Processeur par nœud</h3><p class="aide">Part des cœurs utilisés.</p><div class="graphique" data-graph="cpu"></div></article>
-      <article class="panneau"><h3>Mémoire par nœud</h3><p class="aide">Mémoire utilisée par rapport à la RAM totale.</p><div class="graphique" data-graph="memoire"></div></article>
-      <article class="panneau"><h3>Disque par nœud</h3><p class="aide">Espace utilisé sur le disque.</p><div class="graphique" data-graph="disque"></div></article>
+      <article class="carte"><h3>CPU</h3><div class="graphique" data-graph="cpu"></div></article>
+      <article class="carte"><h3>Mémoire</h3><div class="graphique" data-graph="memoire"></div></article>
+      <article class="carte"><h3>Disque</h3><div class="graphique" data-graph="disque"></div></article>
     </div>`;
-
   for (const cle of ["cpu", "memoire", "disque"]) {
     const cible = hote.querySelector(`[data-graph="${cle}"]`);
-    if (cible && noeuds.graphiques?.[cle]) dessinerGraphique(cible, noeuds.graphiques[cle], donnees.periode);
+    if (cible && noeuds.graphiques?.[cle]) dessinerGraphique(cible, noeuds.graphiques[cle], d.periode);
   }
 }
 
-// ---------- Section Pods ----------
-
-function rendrePods(donnees) {
+function rendrePods(d) {
   const hote = document.getElementById("contenu-pods");
-  const pods = donnees.pods ?? {};
+  const pods = d.pods ?? {};
   const modeDocker = pods.mode === "docker";
-  document.getElementById("titre-pods").textContent = modeDocker ? "Conteneurs Docker" : "Pods";
-  document.getElementById("aide-pods").textContent = modeDocker
-    ? "Conteneurs du projet dans Docker Compose."
-    : "État, redémarrages et consommation de chaque pod du cluster.";
-
+  document.getElementById("titre-pods").textContent = modeDocker ? "Conteneurs" : "Pods";
   if (pods.erreur && !(pods.pods ?? []).length) {
-    hote.innerHTML = `<div class="panneau"><div class="vide">${esc(pods.erreur)}</div></div>`;
+    hote.innerHTML = `<p class="vide">${esc(pods.erreur)}</p>`;
     return;
   }
-
-  hote.innerHTML = `
-    <div id="zone-tableau-pods"></div>
-    ${
-      modeDocker
-        ? ""
-        : `<div class="grille-graphiques">
-      <article class="panneau"><h3>CPU par pod (Guichet)</h3><p class="aide">Cœurs utilisés par les pods des services Guichet.</p><div class="graphique" data-graph="cpu"></div></article>
-      <article class="panneau"><h3>Mémoire par pod (Guichet)</h3><p class="aide">Mémoire de travail des pods des services Guichet.</p><div class="graphique" data-graph="memoire"></div></article>
-    </div>`
-    }`;
-
+  hote.innerHTML = `<div id="zone-tableau-pods"></div>${
+    modeDocker
+      ? ""
+      : `<div class="grille-graphiques">
+          <article class="carte"><h3>CPU par pod</h3><div class="graphique" data-graph="cpu"></div></article>
+          <article class="carte"><h3>Mémoire par pod</h3><div class="graphique" data-graph="memoire"></div></article>
+        </div>`
+  }`;
   rendreTableauPods();
-
   if (!modeDocker) {
     for (const cle of ["cpu", "memoire"]) {
       const cible = hote.querySelector(`[data-graph="${cle}"]`);
-      if (cible && pods.graphiques?.[cle]) dessinerGraphique(cible, pods.graphiques[cle], donnees.periode);
+      if (cible && pods.graphiques?.[cle]) dessinerGraphique(cible, pods.graphiques[cle], d.periode);
     }
   }
 }
 
 function rendreTableauPods() {
   const zone = document.getElementById("zone-tableau-pods");
-  const donnees = etat.donnees;
-  if (!zone || !donnees?.pods) return;
-  const pods = donnees.pods;
-  const modeDocker = pods.mode === "docker";
+  const pods = etat.donnees?.pods;
+  if (!zone || !pods) return;
   const terme = etat.recherchePods.trim().toLowerCase();
   const liste = (pods.pods ?? []).filter(
     (pod) => !terme || `${pod.namespace} ${pod.nom} ${pod.etat} ${pod.noeud} ${(pod.images ?? []).join(" ")}`.toLowerCase().includes(terme),
   );
-
   if (!liste.length) {
-    zone.innerHTML = `<div class="panneau"><div class="vide">${esc(pods.erreur ?? (terme ? "Aucun pod ne correspond au filtre." : "Aucun pod trouvé."))}</div></div>`;
+    zone.innerHTML = `<p class="vide">${terme ? "Aucun pod ne correspond au filtre." : "Aucun pod trouvé."}</p>`;
     return;
   }
-
-  const lignes = modeDocker
-    ? liste
-        .map(
-          (pod) => `<tr>
-            <td><div class="cellule-nom"><strong title="${esc((pod.images ?? []).join(", "))}">${esc(pod.nom)}</strong><small>${esc(pod.namespace)}</small></div></td>
-            <td>${badgeEtat(pod.etat)}</td>
-            <td><code>${esc((pod.images ?? [])[0] ?? "—")}</code></td>
-            <td>${pod.cree ? esc(fmtAge(pod.cree)) : "—"}</td>
-            <td>${pod.cpu == null ? "—" : `${nombreFr(pod.cpu, 3)} c`}</td>
-            <td>${esc(fmtOctets(pod.memoire))}</td>
-            <td>${celluleJauge(pod.partLimite == null ? null : pod.partLimite * 100)}</td>
-          </tr>`,
-        )
-        .join("")
-    : liste
-        .map(
-          (pod) => `<tr>
-            <td><div class="cellule-nom"><strong title="${esc((pod.images ?? []).join(", "))}">${esc(pod.nom)}</strong><small>${esc(pod.namespace)}</small></div></td>
-            <td>${badgeEtat(pod.etat)}</td>
-            <td>${esc(pod.pret)}</td>
-            <td class="${pod.redemarrages > 0 ? "texte-erreur" : ""}">${pod.redemarrages}</td>
-            <td>${esc(pod.noeud)}</td>
-            <td><code>${esc(pod.ip)}</code></td>
-            <td>${pod.cree ? esc(fmtAge(pod.cree)) : "—"}</td>
-            <td>${pod.cpu == null ? "—" : `${nombreFr(pod.cpu, 3)} c`}</td>
-            <td>${esc(fmtOctets(pod.memoire))}</td>
-            <td>${celluleJauge(pod.partLimite == null ? null : pod.partLimite * 100)}</td>
-          </tr>`,
-        )
-        .join("");
-
-  const entetes = modeDocker
-    ? "<th>Conteneur</th><th>État</th><th>Image</th><th>Démarré depuis</th><th>CPU</th><th>Mémoire</th><th>% limite</th>"
-    : "<th>Pod</th><th>État</th><th>Prêt</th><th>Redémarrages</th><th>Nœud</th><th>IP</th><th>Âge</th><th>CPU</th><th>Mémoire</th><th>% limite</th>";
-
+  const lignes = liste
+    .map(
+      (pod) => `<tr>
+        <td><strong title="${esc((pod.images ?? []).join(", "))}">${esc(pod.nom)}</strong><small>${esc(pod.namespace)}</small></td>
+        <td>${puce(pod.etat)}</td>
+        <td class="nombre${pod.redemarrages > 0 ? " texte-erreur" : ""}">${pod.redemarrages}</td>
+        <td>${esc(pod.noeud)}</td>
+        <td>${pod.cree ? esc(fmtAge(pod.cree)) : "—"}</td>
+        <td class="nombre">${pod.cpu == null ? "—" : `${nombreFr(pod.cpu, 3)}`}</td>
+        <td class="nombre">${esc(fmtOctets(pod.memoire))}</td>
+        <td>${jauge(pod.partLimite == null ? null : pod.partLimite * 100)}</td>
+      </tr>`,
+    )
+    .join("");
   zone.innerHTML = `
-    <p class="compteur">${liste.length} ${modeDocker ? "conteneur" : "pod"}${liste.length > 1 ? "s" : ""}${terme ? ` sur ${(pods.pods ?? []).length}` : ""}</p>
-    <div class="panneau tableau-defilant">
+    <div class="carte defilant">
       <table class="tableau">
-        <thead><tr>${entetes}</tr></thead>
+        <thead><tr><th>${pods.mode === "docker" ? "Conteneur" : "Pod"}</th><th>État</th><th class="nombre">Redém.</th><th>Nœud</th><th>Âge</th><th class="nombre">CPU (cœurs)</th><th class="nombre">Mémoire</th><th>% limite</th></tr></thead>
         <tbody>${lignes}</tbody>
       </table>
-    </div>`;
+    </div>
+    <p class="attenue petit">${liste.length} sur ${(pods.pods ?? []).length}</p>`;
 }
 
-// ---------- Section Logs ----------
+// ---------- Vue Logs ----------
 
 function majOptionsApplications(applications) {
   const select = document.getElementById("filtre-app");
-  if (!select) return;
   const signature = applications.join("|");
   if (select.dataset.signature !== signature) {
-    select.innerHTML = '<option value="">Toutes</option>' + applications.map((app) => `<option value="${esc(app)}">${esc(app)}</option>`).join("");
+    select.innerHTML =
+      '<option value="">Toutes les applications</option>' + applications.map((app) => `<option value="${esc(app)}">${esc(app)}</option>`).join("");
     select.dataset.signature = signature;
   }
-  const actuelle = etat.filtresLogs.application;
-  if (actuelle && !applications.includes(actuelle)) etat.filtresLogs.application = "";
+  if (etat.filtresLogs.application && !applications.includes(etat.filtresLogs.application)) etat.filtresLogs.application = "";
   select.value = etat.filtresLogs.application;
 }
 
 function ligneLog(ligne) {
   const niveau = ["error", "critical", "fatal", "warn", "info", "debug"].includes(ligne.niveau) ? ligne.niveau : "info";
   const date = new Date(ligne.temps);
-  const heure = date.toLocaleTimeString("fr-FR", { hour12: false });
   const prefixe = etat.plage === "7d" ? `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)} ` : "";
-  return `<div class="ligne-log">
-    <time>${esc(prefixe + heure)}</time>
-    <span class="etiquette-app" style="--couleur:${COULEURS_FIXES[ligne.application] ?? "#8a8a94"}">${esc(ligne.application)}</span>
-    <span class="badge-niveau ${niveau}">${esc(ligne.niveau)}</span>
-    <span class="message-log">${esc(ligne.message)}</span>
+  return `<div class="ligne-log ${niveau}">
+    <time>${esc(prefixe + date.toLocaleTimeString("fr-FR", { hour12: false }))}</time>
+    <span class="app" style="--c:${COULEURS_FIXES[ligne.application] ?? "#8a8f98"}">${esc(ligne.application)}</span>
+    <span class="message">${esc(ligne.message)}</span>
   </div>`;
 }
 
@@ -761,144 +752,184 @@ function rendreLogs() {
   const hote = document.getElementById("contenu-logs");
   const logs = etat.logs;
   if (!logs) {
-    hote.innerHTML = '<div class="panneau"><div class="vide">Chargement des logs…</div></div>';
+    hote.innerHTML = '<p class="vide">Chargement…</p>';
     return;
   }
   if (logs.erreur) {
-    hote.innerHTML = `<div class="panneau"><div class="vide">${esc(logs.erreur)}</div></div>`;
+    hote.innerHTML = `<p class="vide">${esc(logs.erreur)}</p>`;
     return;
   }
   majOptionsApplications(logs.applications ?? []);
-
   const lignes = logs.lignes ?? [];
   hote.innerHTML = `
-    <div class="grille-graphiques seul">
-      <article class="panneau"><h3>Logs par niveau</h3><p class="aide">Lignes reçues par Loki sur la période.</p><div class="graphique" data-graph="logs"></div></article>
-    </div>
-    <div class="panneau panneau-logs">
-      <div class="entete-liste">
-        <h3>Dernières lignes</h3>
-        <span class="compteur">${lignes.length} ligne${lignes.length > 1 ? "s" : ""}${lignes.length >= 200 ? " (limite de 200 atteinte)" : ""}</span>
-      </div>
-      <div class="liste-logs">
-        ${lignes.length ? lignes.map(ligneLog).join("") : '<div class="vide">Aucune ligne pour ces filtres.</div>'}
-      </div>
-    </div>`;
-
+    <article class="carte"><div class="graphique" data-graph="logs"></div></article>
+    <div class="carte liste-logs">${lignes.length ? lignes.map(ligneLog).join("") : '<p class="vide">Aucune ligne pour ces filtres.</p>'}</div>
+    <p class="attenue petit">${lignes.length} ligne${lignes.length > 1 ? "s" : ""}${lignes.length >= 200 ? " (limite de 200)" : ""}</p>`;
   const cible = hote.querySelector('[data-graph="logs"]');
-  if (cible) {
-    dessinerGraphique(cible, logs.graphique, { debut: logs.periode?.debut, fin: logs.periode?.fin });
-  }
+  if (cible) dessinerGraphique(cible, logs.graphique, { debut: logs.periode?.debut, fin: logs.periode?.fin });
 }
 
 // ---------- Chargement ----------
 
 let numeroChargement = 0;
+let minuterie = null;
+let dernierChargement = 0;
 
 async function chargerLogsJson() {
-  const parametres = new URLSearchParams({
-    plage: etat.plage,
-    application: etat.filtresLogs.application,
-    niveau: etat.filtresLogs.niveau,
-    recherche: etat.filtresLogs.recherche,
-  });
-  const reponse = await fetch(`/api/logs?${parametres.toString()}`);
+  const parametres = new URLSearchParams({ plage: etat.plage, ...etat.filtresLogs });
+  const reponse = await fetch(`/api/logs?${parametres}`);
   if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
   return reponse.json();
 }
 
-function rendreAlertes(donnees) {
+const logsEnErreur = (erreur) => ({
+  erreur: `Loki indisponible (${erreur.message})`,
+  applications: [],
+  lignes: [],
+  graphique: { series: [], unite: "nombre", type: "barres" },
+  periode: { debut: 0, fin: 0 },
+});
+
+function rendreAlertes(d) {
   const zone = document.getElementById("alertes");
-  const messages = [];
-  if (donnees.avertissements?.length) messages.push(...donnees.avertissements);
-  if (etat.logs?.erreur) messages.push(`Logs : ${etat.logs.erreur}`);
-  if (!messages.length) {
-    zone.hidden = true;
-    zone.innerHTML = "";
-    return;
-  }
-  zone.hidden = false;
-  zone.innerHTML = messages.map((message) => `<div class="alerte">${esc(message)}</div>`).join("");
+  const messages = [...(d.avertissements ?? []), ...(etat.logs?.erreur ? [`Logs : ${etat.logs.erreur}`] : [])];
+  zone.hidden = !messages.length;
+  zone.innerHTML = messages.map((message) => `<div>${esc(message)}</div>`).join("");
 }
 
 function rendreTout() {
-  const donnees = etat.donnees;
-  if (!donnees) return;
-  rendreSlo(donnees);
-  rendreServices(donnees);
-  rendreServeurs(donnees);
-  rendrePods(donnees);
+  const d = etat.donnees;
+  if (!d) return;
+  const statut = d.slo?.global?.statut;
+  document.getElementById("point-global").className = `marque-point ${statut === 1 ? "ok" : statut === 0 ? "erreur" : "neutre"}`;
+  rendreDisponibilite(d);
+  rendreTrafic(d);
+  rendreServeurs(d);
+  rendrePods(d);
   rendreLogs();
-  rendreAlertes(donnees);
+  rendreAlertes(d);
+}
+
+// Rafraîchit plus vite pendant un test de coupure, pour voir le SLI bouger.
+function delaiSuivant() {
+  const d = etat.donnees;
+  const agite =
+    etat.enCours.size > 0 ||
+    Object.values(d?.controles?.services ?? {}).some((controle) => controle.coupe) ||
+    d?.slo?.global?.statut === 0;
+  return agite ? 10000 : 30000;
+}
+
+function planifier() {
+  clearTimeout(minuterie);
+  minuterie = setTimeout(() => (document.hidden ? planifier() : charger()), delaiSuivant());
 }
 
 async function charger() {
   const monNumero = ++numeroChargement;
-  const horloge = document.getElementById("maj");
-  if (!etat.donnees) horloge.textContent = "Chargement…";
   try {
     const [donnees, logs] = await Promise.all([
       fetch(`/api/donnees?plage=${encodeURIComponent(etat.plage)}`).then((reponse) => {
-        if (!reponse.ok) throw new Error(`Tableau de bord : HTTP ${reponse.status}`);
+        if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
         return reponse.json();
       }),
-      chargerLogsJson().catch((erreur) => ({
-        erreur: `Loki indisponible (${erreur.message})`,
-        applications: [],
-        lignes: [],
-        graphique: { series: [], unite: "nombre", type: "barres" },
-        periode: { debut: 0, fin: 0 },
-      })),
+      chargerLogsJson().catch(logsEnErreur),
     ]);
     if (monNumero !== numeroChargement) return;
     etat.donnees = donnees;
     etat.logs = logs;
+    dernierChargement = Date.now();
     rendreTout();
-    horloge.textContent = `Mis à jour à ${new Date().toLocaleTimeString("fr-FR", { hour12: false })} · toutes les 30 s`;
+    majHorloge();
   } catch (erreur) {
     if (monNumero !== numeroChargement) return;
-    horloge.textContent = "Erreur de chargement";
     const zone = document.getElementById("alertes");
     zone.hidden = false;
-    zone.innerHTML = `<div class="alerte erreur">Impossible de joindre le tableau de bord : ${esc(erreur.message)}</div>`;
+    zone.innerHTML = `<div>Tableau de bord injoignable : ${esc(erreur.message)}</div>`;
+  } finally {
+    if (monNumero === numeroChargement) planifier();
   }
 }
 
+function majHorloge() {
+  const texte = document.getElementById("maj");
+  if (!dernierChargement) return;
+  const secondes = Math.round((Date.now() - dernierChargement) / 1000);
+  texte.textContent = secondes < 5 ? "à l'instant" : `il y a ${secondes} s`;
+}
+
 async function rafraichirLogs() {
-  try {
-    etat.logs = await chargerLogsJson();
-  } catch (erreur) {
-    etat.logs = {
-      erreur: `Loki indisponible (${erreur.message})`,
-      applications: [],
-      lignes: [],
-      graphique: { series: [], unite: "nombre", type: "barres" },
-      periode: { debut: 0, fin: 0 },
-    };
-  }
+  etat.logs = await chargerLogsJson().catch(logsEnErreur);
   rendreLogs();
   if (etat.donnees) rendreAlertes(etat.donnees);
 }
 
+function toast(message, classe = "") {
+  const zone = document.getElementById("toast");
+  zone.className = `toast ${classe}`;
+  zone.textContent = message;
+  zone.hidden = false;
+  clearTimeout(toast.minuterie);
+  toast.minuterie = setTimeout(() => (zone.hidden = true), 6000);
+}
+
+async function basculer(id) {
+  const d = etat.donnees;
+  const service = d?.servicesConnus.find((s) => s.id === id);
+  if (!service || etat.enCours.has(id)) return;
+  const action = d.controles?.services?.[id]?.coupe ? "retablir" : "couper";
+  etat.enCours.add(id);
+  rendreDisponibilite(d);
+  try {
+    const reponse = await fetch(`/api/services/${id}/${action}`, { method: "POST", headers: { "X-Guichet": "1" } });
+    const corps = await reponse.json().catch(() => ({}));
+    if (!reponse.ok) throw new Error(corps.erreur ?? `HTTP ${reponse.status}`);
+    toast(
+      action === "couper"
+        ? `Service ${service.nom} coupé. Prometheus le verra au prochain relevé (30 s au plus).`
+        : `Service ${service.nom} relancé. Il compte à nouveau dès qu'il répond.`,
+      action === "couper" ? "erreur" : "ok",
+    );
+  } catch (erreur) {
+    toast(`${service.nom} : ${erreur.message}`, "erreur");
+  } finally {
+    etat.enCours.delete(id);
+    charger();
+  }
+}
+
+// ---------- Navigation ----------
+
+function afficherVue() {
+  const demandee = location.hash.replace("#", "");
+  etat.vue = VUES.includes(demandee) ? demandee : "disponibilite";
+  document.querySelectorAll(".vue").forEach((section) => (section.hidden = section.dataset.vue !== etat.vue));
+  document.querySelectorAll(".onglets a").forEach((lien) => lien.setAttribute("aria-current", lien.dataset.vue === etat.vue ? "page" : "false"));
+}
+
 function majBoutonsPlage() {
-  document.querySelectorAll("#plages button").forEach((bouton) => {
-    const actif = bouton.dataset.plage === etat.plage;
-    bouton.classList.toggle("actif", actif);
-    bouton.setAttribute("aria-pressed", actif ? "true" : "false");
-  });
+  document.querySelectorAll("#plages button").forEach((bouton) => bouton.setAttribute("aria-pressed", String(bouton.dataset.plage === etat.plage)));
 }
 
 function brancherEvenements() {
-  document.querySelectorAll("#plages button").forEach((bouton) => {
+  window.addEventListener("hashchange", afficherVue);
+
+  document.querySelectorAll("#plages button").forEach((bouton) =>
     bouton.addEventListener("click", () => {
       if (etat.plage === bouton.dataset.plage) return;
       etat.plage = bouton.dataset.plage;
+      ecrireStockage("guichet-plage", etat.plage);
       majBoutonsPlage();
       charger();
-    });
-  });
+    }),
+  );
 
   document.getElementById("rafraichir").addEventListener("click", () => charger());
+
+  document.getElementById("contenu-slo").addEventListener("click", (evenement) => {
+    const bouton = evenement.target.closest(".interrupteur");
+    if (bouton && !bouton.disabled) basculer(bouton.dataset.service);
+  });
 
   document.getElementById("recherche-pods").addEventListener("input", (evenement) => {
     etat.recherchePods = evenement.target.value;
@@ -923,8 +954,7 @@ function brancherEvenements() {
 }
 
 brancherEvenements();
+afficherVue();
 majBoutonsPlage();
 charger();
-setInterval(() => {
-  if (!document.hidden) charger();
-}, 30000);
+setInterval(majHorloge, 1000);

@@ -199,7 +199,18 @@ Objectif : **99,9 % de disponibilité** par service et pour la plateforme, sur *
   Le tableau de bord montre le budget consommé, restant, et le burn rate (1 h, 6 h, 24 h).
 - **SLA** : engagement de 99,9 % ; il est « respecté » tant que le SLI 30 jours reste au-dessus de 99,9 %.
 
-La section « SLO, SLA et SLI » du tableau de bord affiche tout cela. Les valeurs brutes sont disponibles en JSON sur
+- Avant 30 jours d'historique, le SLI baisse vite (4 min de coupure sur 5 h mesurées = 98,7 %). Le SLO et le SLA
+  sont donc jugés sur le budget : respectés tant que les coupures cumulées restent sous 43 min 12 s.
+
+**Tester** : dans la vue « Disponibilité » du tableau de bord, l'interrupteur d'un service le coupe (son déploiement
+passe à 0 exemplaire, ou son conteneur s'arrête en local) puis le rétablit (nombre d'exemplaires d'origine). Le service
+passe à « Coupé » au relevé suivant de Prometheus (30 s au plus), la plateforme devient indisponible, le ruban se colore
+en rouge et le budget d'erreur fond d'une minute par minute de coupure. Le tableau de bord se rafraîchit alors toutes
+les 10 s. Seuls les déploiements `front`, `catalogue`, `reservation` et `notification` peuvent être modifiés, et un
+`terraform apply` du service remet son nombre d'exemplaires. Le tableau de bord n'a pas de mot de passe : sur un cluster
+exposé, n'importe qui pourrait couper un service.
+
+La vue « Disponibilité » du tableau de bord affiche tout cela. Les valeurs brutes sont disponibles en JSON sur
 `http://<nœud>:30031/api/slo`, et les règles Prometheus sont dans `terraform/prometheus/regles.yml`.
 
 La mesure se fait pendant que Prometheus tourne : une période sans données (cluster éteint) n'est pas comptée.

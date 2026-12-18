@@ -11,7 +11,9 @@ resource "kubernetes_service_account_v1" "tableau" {
   }
 }
 
-# Le tableau lit les pods et les nœuds pour afficher leur état. Il ne peut rien modifier.
+# Le tableau lit les pods et les nœuds pour afficher leur état.
+# Il peut aussi couper et rétablir les quatre services Guichet (nombre d'exemplaires de leur déploiement),
+# pour tester le SLO. Rien d'autre : seuls ces quatre déploiements sont nommés.
 resource "kubernetes_cluster_role_v1" "tableau" {
   metadata {
     name = "guichet-tableau"
@@ -21,6 +23,13 @@ resource "kubernetes_cluster_role_v1" "tableau" {
     api_groups = [""]
     resources  = ["pods", "nodes"]
     verbs      = ["get", "list", "watch"]
+  }
+
+  rule {
+    api_groups     = ["apps"]
+    resources      = ["deployments"]
+    resource_names = ["front", "catalogue", "reservation", "notification"]
+    verbs          = ["get", "patch"]
   }
 }
 
