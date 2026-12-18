@@ -72,6 +72,17 @@ variable "cle_stripe" {
   }
 }
 
+variable "cle_publique_stripe" {
+  description = "Clé publique Stripe. Vide : on paie sur la page de Stripe au lieu du formulaire intégré au site."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.cle_publique_stripe == "" || can(regex("^pk_(test|live)_", var.cle_publique_stripe))
+    error_message = "Il faut la clé publique (pk_test_…). Elle est envoyée au navigateur : jamais la clé secrète ici."
+  }
+}
+
 variable "revision_secrets" {
   description = "À augmenter après un changement dans secrets.auto.tfvars, sinon Terraform ne le voit pas."
   type        = number

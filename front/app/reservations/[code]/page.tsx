@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Annulation } from "@/components/Annulation";
 import { Billet } from "@/components/Billet";
+import { Paiement } from "@/components/Paiement";
 import { dateEnParts, prix } from "@/lib/format";
 import { billet as lireBillet } from "@/lib/reservation";
 import type { Billet as TBillet } from "@/lib/types";
@@ -42,6 +43,9 @@ async function MonBillet({ params }: Pick<Props, "params">) {
     <div className={s.page}>
       <h1>{titre}</h1>
       <p className={s.conseil}>{conseil}</p>
+      {billet.paiementSecret && billet.clePublique && (
+        <Paiement clePublique={billet.clePublique} secret={billet.paiementSecret} expireLe={billet.expireLe!} />
+      )}
       {billet.paiementUrl && (
         <a href={billet.paiementUrl} className={`bouton ${s.payer}`}>Payer {total} avec Stripe</a>
       )}
@@ -66,12 +70,12 @@ function annonce(b: TBillet): [titre: string, conseil: string] {
     case "EN_ATTENTE":
       return [
         "Plus que le paiement",
-        `${plusieurs ? "Vos places sont gardées" : "Votre place est gardée"} jusqu'à ${dateEnParts(b.expireLe!).heure}. Le paiement se fait par carte, sur le site sécurisé de Stripe.`,
+        `${plusieurs ? "Vos places sont gardées" : "Votre place est gardée"} jusqu'à ${dateEnParts(b.expireLe!).heure}. ${b.paiementSecret ? "Payez par carte ci-dessous : vos données vont directement à Stripe, sans passer par Guichet." : "Le paiement se fait par carte, sur le site sécurisé de Stripe."}`,
       ];
     case "CONFIRMEE":
       return [
         plusieurs ? "Vos places sont réservées" : "Votre place est réservée",
-        "Votre billet vous est aussi envoyé par email. Gardez le code : c'est lui qu'on vous demandera à l'entrée.",
+        "Votre billet vous est aussi envoyé par email. À l'entrée, présentez le QR code ou donnez le code de réservation.",
       ];
     case "ANNULEE":
       if (b.payee) {

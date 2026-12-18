@@ -34,6 +34,6 @@ public class EnvoiNotifications {
 
     private Message message(Notification n) {
         var r = reservations.findById(n.getReservationId()).orElseThrow();
-        return new Message(n.getId(), n.getType(), r.getEmail(), liens.billet(r.getCode()), Billet.de(r));
+        return new Message(n.getId(), n.getType(), r.getEmail(), liens.billet(r.getCode()), Billet.de(r, null));
     }
 }

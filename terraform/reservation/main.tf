@@ -98,6 +98,10 @@ resource "kubernetes_deployment_v1" "reservation" {
             name  = "SITE_URL"
             value = var.url_site
           }
+          env {
+            name  = "STRIPE_PUBLISHABLE_KEY"
+            value = var.cle_publique_stripe
+          }
           env_from {
             secret_ref {
               name = kubernetes_secret_v1.reservation.metadata[0].name

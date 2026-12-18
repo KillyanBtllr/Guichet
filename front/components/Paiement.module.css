@@ -1,0 +1,10 @@
+.paiement {
+  max-width: 1040px;
+  margin-bottom: 56px;
+  padding-block: clamp(12px, 3vw, 32px);
+  border-top: 14px solid var(--rouge);
+  background: var(--blanc);
+  color: var(--noir);
+}
+.message { padding: 24px clamp(16px, 4vw, 44px); font-size: 1.1rem; font-weight: 700; }
+.message button { margin-top: 18px; }

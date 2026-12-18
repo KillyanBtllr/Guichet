@@ -33,6 +33,7 @@
         {% if not annulee %}
         <p style="margin:0;font-size:15px;font-weight:700">Code de réservation</p>
         <p style="margin:4px 0 20px;font-size:32px;line-height:36px;font-weight:900;letter-spacing:2px">{{ billet.code[:5] }} {{ billet.code[5:] }}</p>
+        <img src="cid:qr-code" width="172" height="172" alt="QR code du billet" style="display:block;margin:0 0 22px;border:0">
         {% endif %}
         <a href="{{ lien }}" style="display:inline-block;padding:14px 22px;background:#ffffff;color:#000000;font-size:16px;font-weight:700;text-decoration:none">{{ 'Voir la réservation' if annulee else 'Voir mon billet' }}</a>
       </td></tr>

@@ -43,6 +43,7 @@ class Reservation {
     private Instant expireLe;
     private String sessionStripe;
     private String paiementUrl;
+    private String paiementSecret;
     private String paiementStripe;
     private Instant payeeLe;
 
@@ -79,6 +80,7 @@ class Reservation {
     void ouvrirPaiement(PaiementStripe.Page page) {
         sessionStripe = page.session();
         paiementUrl = page.url();
+        paiementSecret = page.secret();
     }
 
     void payer(String paiement, Instant maintenant) {
@@ -115,6 +117,7 @@ class Reservation {
     Instant getExpireLe() { return expireLe; }
     String getSessionStripe() { return sessionStripe; }
     String getPaiementUrl() { return paiementUrl; }
+    String getPaiementSecret() { return paiementSecret; }
     String getPaiementStripe() { return paiementStripe; }
     Instant getPayeeLe() { return payeeLe; }
     List<Place> getPlaces() { return places; }

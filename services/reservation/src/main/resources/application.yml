@@ -27,6 +27,8 @@ guichet:
   stripe:
     # Sans clé, rien n'est payé en ligne : les places se règlent sur place.
     cle: ${STRIPE_SECRET_KEY:}
+    # Sans clé publique, on paie sur la page de Stripe au lieu du formulaire intégré au site.
+    cle-publique: ${STRIPE_PUBLISHABLE_KEY:}
     api: ${STRIPE_API_BASE:https://api.stripe.com}
 
 management:

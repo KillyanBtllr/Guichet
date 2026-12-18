@@ -62,6 +62,7 @@
   cursor: pointer;
 }
 .talon button:hover { background: var(--blanc); color: var(--noir); }
+.qr { width: 172px; height: auto; }
 .nom { margin-top: auto; padding-top: 18px; }
 .nom strong { display: block; font-family: var(--affiche); font-size: 2rem; font-weight: 900; line-height: 1.15; }
 

@@ -54,6 +54,19 @@ def test_confirmation_payee(boite):
         assert "http://localhost:3000/reservations/ABCDEFGHJK" in texte
 
 
+def test_qr_code_du_billet(boite):
+    for type_ in ("CONFIRMATION", "RAPPEL", "ANNULATION"):
+        api.post("/api/v1/emails", json=demande(type_))
+    *valables, annulation = boite
+    for m in valables:
+        assert 'src="cid:qr-code"' in corps(m, "html")
+        [image] = [p for p in m.walk() if p.get_content_type() == "image/png"]
+        assert image["Content-ID"] == "<qr-code>"
+        assert image.get_content().startswith(b"\x89PNG")
+    assert "cid:" not in corps(annulation, "html")
+    assert not [p for p in annulation.walk() if p.get_content_type() == "image/png"]
+
+
 def test_confirmation_a_regler_sur_place(boite):
     api.post("/api/v1/emails", json=demande(payee=False))
     assert "à régler sur place" in corps(boite[0], "plain")

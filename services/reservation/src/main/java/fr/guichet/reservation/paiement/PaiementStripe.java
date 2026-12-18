@@ -9,12 +9,14 @@ import com.stripe.exception.StripeException;
 import com.stripe.net.RequestOptions;
 import com.stripe.param.RefundCreateParams;
 import com.stripe.param.checkout.SessionCreateParams;
+import com.stripe.param.checkout.SessionCreateParams.BrandingSettings;
 import com.stripe.param.checkout.SessionCreateParams.LineItem;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Le paiement se fait sur une page hébergée par Stripe : aucun numéro de carte ne passe par Guichet.
+ * Le formulaire de carte est affiché par Stripe, dans un cadre sur le site : aucun numéro de carte ne passe par
+ * Guichet. Sans clé publique, l'acheteur paie sur une page hébergée par Stripe, puis revient sur le site.
  * L'état d'un paiement est toujours demandé à Stripe. Aucun webhook n'est nécessaire, le service
  * fonctionne donc aussi sur un réseau privé que Stripe ne peut pas joindre.
  */
@@ -27,7 +29,8 @@ public class PaiementStripe {
     public record Article(String nom, String description, int prixCentimes) {
     }
 
-    public record Page(String session, String url) {
+    /** {@code secret} ouvre le formulaire intégré au site, {@code url} la page de Stripe. L'un des deux est vide. */
+    public record Page(String session, String url, String secret) {
     }
 
     public enum Avancement {
@@ -39,8 +42,15 @@ public class PaiementStripe {
     }
 
     private final StripeClient stripe;
+    private final String clePublique;
 
-    PaiementStripe(@Value("${guichet.stripe.cle}") String cle, @Value("${guichet.stripe.api}") String api) {
+    PaiementStripe(@Value("${guichet.stripe.cle}") String cle,
+            @Value("${guichet.stripe.cle-publique}") String clePublique, @Value("${guichet.stripe.api}") String api) {
+        // Cette clé est envoyée au navigateur : y mettre la clé secrète par erreur la rendrait publique.
+        if (!clePublique.isBlank() && !clePublique.strip().startsWith("pk_")) {
+            throw new IllegalArgumentException("La clé publique Stripe doit commencer par « pk_ »");
+        }
+        this.clePublique = clePublique.isBlank() ? null : clePublique.strip();
         this.stripe = cle.isBlank() ? null : StripeClient.builder()
                 .setApiKey(cle.strip())
                 .setApiBase(api)
@@ -54,6 +64,11 @@ public class PaiementStripe {
         return stripe != null;
     }
 
+    /** Vide si le paiement n'est pas intégré au site. */
+    public String clePublique() {
+        return clePublique;
+    }
+
     public Page ouvrir(UUID reservation, String email, List<Article> articles, Instant expiration, String retour) {
         var params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
@@ -62,9 +77,19 @@ public class PaiementStripe {
                 .setLocale(SessionCreateParams.Locale.FR)
                 .setClientReferenceId(reservation.toString())
                 .setCustomerEmail(email)
-                .setExpiresAt(expiration.getEpochSecond())
-                .setSuccessUrl(retour)
-                .setCancelUrl(retour);
+                .setExpiresAt(expiration.getEpochSecond());
+        if (clePublique == null) {
+            params.setSuccessUrl(retour).setCancelUrl(retour);
+        } else {
+            params.setUiMode(SessionCreateParams.UiMode.EMBEDDED_PAGE)
+                    .setRedirectOnCompletion(SessionCreateParams.RedirectOnCompletion.NEVER)
+                    // Les couleurs du site.
+                    .setBrandingSettings(BrandingSettings.builder()
+                            .setBackgroundColor("#ffffff")
+                            .setButtonColor("#e0101b")
+                            .setBorderStyle(BrandingSettings.BorderStyle.RECTANGULAR)
+                            .build());
+        }
         articles.forEach(a -> params.addLineItem(LineItem.builder()
                 .setQuantity(1L)
                 .setPriceData(LineItem.PriceData.builder()
@@ -78,7 +103,7 @@ public class PaiementStripe {
                 .build()));
         try {
             var session = client().v1().checkout().sessions().create(params.build(), unique("session", reservation));
-            return new Page(session.getId(), session.getUrl());
+            return new Page(session.getId(), session.getUrl(), session.getClientSecret());
         } catch (StripeException e) {
             throw new PaiementIndisponibleException(e);
         }

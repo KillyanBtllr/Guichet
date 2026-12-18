@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import { lettrage } from "@/lib/affiche";
 import { dateEnParts, prix } from "@/lib/format";
@@ -82,6 +83,9 @@ export function Billet({ billet: b }: { billet: TBillet }) {
                 <strong>{code}</strong>
               </p>
               <button type="button" onClick={copier}>{copie ? "Code copié" : "Copier le code"}</button>
+              {b.statut === "CONFIRMEE" && (
+                <QRCodeSVG className={s.qr} value={b.code} level="M" marginSize={4} title={`QR code du billet ${code}`} />
+              )}
               <p className={s.nom}>
                 {b.nom}
                 <strong>{prix(b.totalCentimes)}</strong>

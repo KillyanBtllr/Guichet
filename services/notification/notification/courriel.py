@@ -4,9 +4,11 @@ import os
 from datetime import datetime
 from email.message import EmailMessage
 from enum import StrEnum
+from io import BytesIO
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+import segno
 from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescape
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
@@ -89,14 +91,14 @@ def textes(type_: Type, billet: Billet) -> dict[str, str]:
             return {
                 "objet": f"Votre billet pour {billet.titre}",
                 "titre": "C'est réservé",
-                "intro": f"Voici {places}. {reglement} Gardez le code : c'est lui qu'on vous demandera à l'entrée.",
+                "intro": f"Voici {places}. {reglement} À l'entrée, présentez le QR code ou donnez le code.",
             }
         case Type.RAPPEL:
             return {
                 "objet": f"C'est bientôt : {billet.titre}, {date_longue(billet.debut)}",
                 "titre": "C'est bientôt",
                 "intro": f"Nous vous attendons {date_longue(billet.debut)}, {billet.lieu}. "
-                         "Pensez à votre code de réservation.",
+                         "Pensez à votre QR code ou à votre code de réservation.",
             }
         case Type.ANNULATION:
             suite = (f"{total} vous sont remboursés sur la carte utilisée, sous 5 à 10 jours ouvrés."
@@ -107,6 +109,13 @@ def textes(type_: Type, billet: Billet) -> dict[str, str]:
                 "intro": f"Votre réservation est annulée et {places} remises en vente. {suite}"
                          if n > 1 else f"Votre réservation est annulée et {places} remise en vente. {suite}",
             }
+
+
+def qr_code(code: str) -> bytes:
+    """Image PNG. Sans « micro », que les téléphones ne savent pas lire."""
+    image = BytesIO()
+    segno.make(code, error="m", micro=False).save(image, kind="png", scale=8, border=4)
+    return image.getvalue()
 
 
 modeles = Environment(
@@ -134,4 +143,8 @@ def composer(demande: Demande) -> EmailMessage:
     message["Message-ID"] = f"<{demande.id}@guichet>"
     message.set_content(modeles.get_template("email.txt").render(contexte))
     message.add_alternative(modeles.get_template("email.html").render(contexte), subtype="html")
+    if not contexte["annulee"]:
+        # Jointe au message : les messageries bloquent souvent les images à télécharger.
+        message.get_body(("html",)).add_related(
+            qr_code(demande.billet.code), "image", "png", cid="<qr-code>", filename="qr-code.png", disposition="inline")
     return message

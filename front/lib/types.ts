@@ -45,7 +45,9 @@ export type Billet = {
   payee: boolean;
   /** Faux si la réservation se règle sur place. */
   paiementEnLigne: boolean;
-  /** Page de paiement Stripe et heure limite, tant que le paiement est attendu. */
+  /** Tant que le paiement est attendu : de quoi ouvrir le formulaire intégré, ou la page de Stripe, et l'heure limite. */
+  paiementSecret: string | null;
+  clePublique: string | null;
   paiementUrl: string | null;
   expireLe: string | null;
   seanceId: string;

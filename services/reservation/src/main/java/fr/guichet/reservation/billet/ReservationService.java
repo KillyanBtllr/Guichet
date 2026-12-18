@@ -94,7 +94,7 @@ public class ReservationService {
             return synchroniser(reservation);
         } catch (PaiementIndisponibleException e) {
             log.warn("État du paiement inconnu, le billet reste en attente", e);
-            return Billet.de(reservation);
+            return vu(reservation);
         }
     }
 
@@ -126,7 +126,7 @@ public class ReservationService {
                     notifications.save(new Notification(r.getId(), Type.ANNULATION, horloge.instant()));
                 }
             }
-            return Billet.de(r);
+            return vu(r);
         });
     }
 
@@ -149,7 +149,7 @@ public class ReservationService {
                 if (!r.enAttente()) {
                     annoncer(r);
                 }
-                return Billet.de(r);
+                return vu(r);
             });
         } catch (DataIntegrityViolationException e) {
             var demandees = new HashSet<>(reservation.getPlaces().stream()
@@ -175,7 +175,7 @@ public class ReservationService {
             return transaction.execute(t -> {
                 var r = reservations.verrouiller(reservation.getId());
                 r.ouvrirPaiement(page);
-                return Billet.de(r);
+                return vu(r);
             });
         } catch (PaiementIndisponibleException e) {
             transaction.executeWithoutResult(t -> reservations.verrouiller(reservation.getId()).annuler());
@@ -185,7 +185,7 @@ public class ReservationService {
 
     private Billet synchroniser(Reservation reservation) {
         if (!reservation.enAttente()) {
-            return Billet.de(reservation);
+            return vu(reservation);
         }
         var etat = etat(reservation);
         return transaction.execute(t -> {
@@ -200,7 +200,7 @@ public class ReservationService {
                     case OUVERT -> { }
                 }
             }
-            return Billet.de(r);
+            return vu(r);
         });
     }
 
@@ -232,6 +232,10 @@ public class ReservationService {
                 .findFirst()
                 .orElseThrow(() -> new RegleException(
                         "Ce tarif ne s'applique pas à la place " + place.position()));
+    }
+
+    private Billet vu(Reservation r) {
+        return Billet.de(r, paiement.clePublique());
     }
 
     private Reservation trouver(String code) {

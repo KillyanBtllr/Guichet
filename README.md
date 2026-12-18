@@ -25,8 +25,9 @@ Les emails ne partent nulle part : ils se lisent dans une boîte d'essai, sur ht
 Sans réglage, les places sont réservées tout de suite et se règlent sur place. Pour essayer le paiement par carte :
 
 1. Copier `.env.example` en `.env` (Git ignore ce fichier).
-2. Y coller la clé secrète de **test** d'un compte Stripe, `sk_test_…`
-   ([tableau de bord Stripe](https://dashboard.stripe.com/test/apikeys)).
+2. Y coller la clé secrète (`sk_test_…`) et la clé publique (`pk_test_…`) de **test** d'un compte Stripe
+   ([tableau de bord Stripe](https://dashboard.stripe.com/test/apikeys)). Sans la clé publique, on paie sur la page de
+   Stripe au lieu du formulaire intégré au site.
 3. Relancer `docker compose up -d`.
 
 La carte de test est `4242 4242 4242 4242`, avec une date future et un code au choix. Aucun argent ne circule.
@@ -69,8 +70,10 @@ Les photos des spectacles viennent d'[Unsplash](https://unsplash.com/license). L
 Comment une réservation se déroule :
 
 - Les places sont bloquées dès l'envoi du formulaire. PostgreSQL refuse de vendre deux fois la même place.
-- Avec Stripe, elles sont gardées 31 minutes, le temps de payer sur la page de Stripe. Le service demande ensuite à
-  Stripe si le paiement est fait, même si l'acheteur ne revient pas sur le site. Il n'y a donc pas de webhook à régler.
+- Avec Stripe, elles sont gardées 31 minutes, le temps de payer dans le formulaire affiché par Stripe sur le site. Le
+  service demande ensuite à Stripe si le paiement est fait, même si l'acheteur a quitté la page. Il n'y a donc pas de
+  webhook à régler.
+- Le billet confirmé porte un QR code, à l'écran et dans l'email. Il contient le code de réservation.
 - Le code du billet permet de le retrouver. Pour l'annuler, il faut aussi l'email donné à la réservation. Un billet
   payé en ligne est remboursé.
 - Un email part à la confirmation, la veille du spectacle et à l'annulation. Si l'envoi échoue, il est retenté.
@@ -150,7 +153,7 @@ les valeurs par défaut dans le `variables.tf` de chaque projet, et le `config_p
 Les images viennent de GHCR, où GitHub les publie à chaque changement sur `master`.
 
 1. Dans `terraform/catalogue` et dans `terraform/reservation`, copier `secrets.auto.tfvars.example` en
-   `secrets.auto.tfvars` et y mettre des valeurs longues et aléatoires. La clé Stripe, facultative, va dans celui de
+   `secrets.auto.tfvars` et y mettre des valeurs longues et aléatoires. Les clés Stripe, facultatives, vont dans celui de
    `terraform/reservation`. Git ignore ces fichiers.
 
 2. Déployer, depuis `terraform/catalogue`, `terraform/notification`, `terraform/reservation`, puis

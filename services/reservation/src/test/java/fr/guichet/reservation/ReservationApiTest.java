@@ -246,6 +246,27 @@ class ReservationApiTest {
     }
 
     @Test
+    void leFormulaireIntegreNeSOuvreQuePendantLAttente() throws Exception {
+        paiementEnLigne();
+        when(stripe.clePublique()).thenReturn("pk_test_1");
+        when(stripe.ouvrir(any(), any(), any(), any(), any()))
+                .thenReturn(new PaiementStripe.Page("cs_1", null, "cs_1_secret"));
+        String code = JsonPath.read(reserver(place(5, 1))
+                .andExpect(jsonPath("$.paiementUrl").isEmpty())
+                .andExpect(jsonPath("$.paiementSecret").value("cs_1_secret"))
+                .andExpect(jsonPath("$.clePublique").value("pk_test_1"))
+                .andReturn().getResponse().getContentAsString(), "$.code");
+        // En rechargeant la page, l'acheteur retrouve le même formulaire.
+        api.perform(get("/api/v1/reservations/" + code)).andExpect(jsonPath("$.paiementSecret").value("cs_1_secret"));
+
+        when(stripe.etat("cs_1")).thenReturn(new PaiementStripe.Etat(Avancement.PAYE, "pi_1"));
+        api.perform(get("/api/v1/reservations/" + code))
+                .andExpect(jsonPath("$.statut").value("CONFIRMEE"))
+                .andExpect(jsonPath("$.paiementSecret").isEmpty())
+                .andExpect(jsonPath("$.clePublique").isEmpty());
+    }
+
+    @Test
     void unPaiementExpireLibereLesPlaces() throws Exception {
         paiementEnLigne();
         reserver(place(5, 1)).andExpect(status().isCreated());
@@ -306,7 +327,7 @@ class ReservationApiTest {
     private void paiementEnLigne() {
         when(stripe.actif()).thenReturn(true);
         when(stripe.ouvrir(any(), any(), any(), any(), any()))
-                .thenReturn(new PaiementStripe.Page("cs_1", "https://stripe.exemple/cs_1"));
+                .thenReturn(new PaiementStripe.Page("cs_1", "https://stripe.exemple/cs_1", null));
         when(stripe.etat(any())).thenReturn(new PaiementStripe.Etat(Avancement.OUVERT, null));
     }
 

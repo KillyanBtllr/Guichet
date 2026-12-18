@@ -36,6 +36,20 @@ class PaiementStripeTest {
     }
 
     @Test
+    void leFormulaireIntegreEstConforme() {
+        var paiement = paiement("sk_test_simulateur", " pk_test_simulateur ");
+        assertThat(paiement.clePublique()).isEqualTo("pk_test_simulateur");
+        assertThat(ouvrir(paiement).session()).isNotBlank();
+    }
+
+    @Test
+    void laCleSecreteNePeutPasDevenirPublique() {
+        assertThatThrownBy(() -> paiement("sk_test_simulateur", "sk_test_simulateur"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageNotContaining("sk_test");
+    }
+
+    @Test
     void uneCleRefuseeEstSignalee() {
         assertThatThrownBy(() -> ouvrir(paiement("mauvaise_cle"))).isInstanceOf(PaiementIndisponibleException.class);
     }
@@ -48,7 +62,11 @@ class PaiementStripeTest {
     }
 
     private static PaiementStripe paiement(String cle) {
-        return new PaiementStripe(cle, "http://" + simulateur.getHost() + ":" + simulateur.getMappedPort(12111));
+        return paiement(cle, "");
+    }
+
+    private static PaiementStripe paiement(String cle, String clePublique) {
+        return new PaiementStripe(cle, clePublique, "http://" + simulateur.getHost() + ":" + simulateur.getMappedPort(12111));
     }
 
     private static PaiementStripe.Page ouvrir(PaiementStripe paiement) {
